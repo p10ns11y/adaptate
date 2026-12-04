@@ -1,0 +1,13 @@
+name: readme check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: p10ns11y/visualizer/.github/workflows/readme-check-reusable.yml@b8ebedfa593d52e6100107faf1deeed1c2abca71
