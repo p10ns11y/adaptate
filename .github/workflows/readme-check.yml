@@ -10,4 +10,4 @@ permissions:
 
 jobs:
   check:
-    uses: p10ns11y/visualizer/.github/workflows/readme-check-reusable.yml@e6ba0b268e0f760177a589785e8b1611adda4546
+    uses: p10ns11y/visualizer/.github/workflows/readme-check-reusable.yml@b8ebedfa593d52e6100107faf1deeed1c2abca71
