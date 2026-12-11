@@ -39,10 +39,12 @@ Develop and install in this repo with **pnpm** only (`pnpm install`, `pnpm build
    git commit -m "chore: release vX.Y.Z"
    ```
 
-6. **Push to main**: The GitHub Actions workflow (`.github/workflows/release.yml`) triggers on version changes in `package.json` paths and publishes to npm automatically.
+6. **Dispatch Release** (`.github/workflows/release.yml`). The workflow is manual. It does not run on push. `scripts/registry-publish.sh` asks npm whether each package version is already published and uploads only the missing ones, then creates `vX.Y.Z` when that tag is absent. The set is `adaptate`, `@adaptate/core`, `@adaptate/utils`, and `@adaptate/accel`. `@adaptate/wasm` and `@adaptate/native` stay out until a published tarball contains the binary their loader reads.
+
+   A package name that has never been on npm cannot be created by this workflow. Trusted publishing is configured on an existing package. Publish a placeholder version other than the version CI should ship, add the GitHub Actions publisher on that package, and let CI publish the real version.
 
 7. **After publish (supply chain hygiene)**:
-   - Open [Socket.dev](https://socket.dev/) for each published artifact and version: [`adaptate`](https://socket.dev/npm/package/adaptate/overview), [`@adaptate/core`](https://socket.dev/npm/package/@adaptate/core/overview), [`@adaptate/utils`](https://socket.dev/npm/package/@adaptate/utils/overview).
+   - Open [Socket.dev](https://socket.dev/) for each published artifact and version: [`adaptate`](https://socket.dev/npm/package/adaptate/overview), [`@adaptate/core`](https://socket.dev/npm/package/@adaptate/core/overview), [`@adaptate/utils`](https://socket.dev/npm/package/@adaptate/utils/overview), [`@adaptate/accel`](https://socket.dev/npm/package/@adaptate/accel/overview).
    - Confirm **Package Alerts** and **Dependency Alerts** are still clean (new transitive deps or advisories are what move scores sharply down; see [Package Scores](https://docs.socket.dev/docs/package-scores) for how the headline score relates to categories).
 
 ## Validation
@@ -50,11 +52,11 @@ Develop and install in this repo with **pnpm** only (`pnpm install`, `pnpm build
 - [ ] Version follows semver correctly
 - [ ] All affected package.json files are updated
 - [ ] Commit message follows convention
-- [ ] CI workflow will be triggered by the paths changed
-- [ ] Post-publish: Socket.dev alerts checked for `adaptate`, `@adaptate/core`, and `@adaptate/utils` at the new version
+- [ ] Release is dispatched manually after the version bump is on the default branch
+- [ ] Post-publish: Socket.dev alerts checked for `adaptate`, `@adaptate/core`, `@adaptate/utils`, and `@adaptate/accel` at the new version
 
 ## Rules
-- Never publish manually — use the CI workflow
+- Never publish a release version manually. The CI workflow publishes it. The exception is the first version of a new package name: npm cannot attach a trusted publisher until the package exists, so a placeholder version is published by a logged-in maintainer, and CI publishes the real version after that.
 - Version bump commits should contain only version changes (no code changes)
 - Breaking changes must be documented in README
 - Coordinate version bumps across packages when they depend on each other

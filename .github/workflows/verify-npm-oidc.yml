@@ -33,16 +33,7 @@ jobs:
         run: npx turbo run build
 
       - name: Dry-run publish (OIDC + provenance)
-        run: |
-          echo "=== Testing OIDC + Provenance ==="
-
-          for dir in packages/core packages/utils; do
-            if [ -f "$dir/package.json" ]; then
-              echo ""
-              echo ">>> Testing package: $dir"
-              (cd "$dir" && npx npm@latest publish --dry-run --provenance --access public)
-            fi
-          done
+        run: scripts/registry-publish.sh dry-run
 
       - name: ✅ OIDC Connection Verified Successfully
         if: success()
