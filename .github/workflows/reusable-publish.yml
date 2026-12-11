@@ -44,7 +44,7 @@ jobs:
           pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Build
-        run: npx turbo run build --filter=@adaptate/core --filter=@adaptate/utils
+        run: npx turbo run build --filter=@adaptate/core --filter=@adaptate/utils --filter=@adaptate/accel
 
       - name: Determine dist-tag for publishing
         id: tag
@@ -62,23 +62,8 @@ jobs:
             echo "tag=latest"
           fi >> $GITHUB_OUTPUT
 
-      - name: Publish workspace packages
-        run: |
-          TAG="${{ steps.tag.outputs.tag }}"
-          echo "=== Publishing workspace packages with tag: $TAG ==="
-
-          for dir in packages/core packages/utils; do
-            if [ -f "$dir/package.json" ]; then
-              echo ">>> Publishing: $dir"
-              (cd "$dir" && npx npm@latest publish --tag "$TAG" --provenance --access public)
-            fi
-          done
-
-      - name: Publish root package
-        run: |
-          TAG="${{ steps.tag.outputs.tag }}"
-          echo "=== Publishing root package with tag: $TAG ==="
-          npx npm@latest publish --tag "$TAG" --provenance --access public
+      - name: Publish packages missing from the registry
+        run: scripts/registry-publish.sh publish "${{ steps.tag.outputs.tag }}"
 
   create-and-push-annotated-tag:
     needs: publish
@@ -95,6 +80,10 @@ jobs:
       - name: Create and push annotated tag
         run: |
           VERSION="${{ inputs.version }}"
+          if git rev-parse -q --verify "refs/tags/v${VERSION}" >/dev/null; then
+            echo "Tag v${VERSION} already exists. Leaving it in place."
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "v${VERSION}" -m "Release v${VERSION}"
