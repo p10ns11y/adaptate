@@ -17,6 +17,7 @@ import { attachEventSource, frameSseData, readSse } from "../usages/sse";
 import { checkTanStackStream } from "../usages/tanstack";
 import { checkWithStandardSchema, readyViews } from "../usages/zod";
 import { cardOrFallback, finalReport } from "../usages/effect";
+import { readToolCall as readAdmittedToolCall, writeIfAdmitted } from "../usages/admit";
 import { checkInvoice, readToolCall } from "../usages/choke-points";
 import { ship } from "../usages/result-rail";
 import { collectRecipeSteps } from "../usages/make-feed";
@@ -134,6 +135,27 @@ describe("usage snippets", () => {
     expect(report.configs.kitchen.valid).toBe(false);
     expect(await cardOrFallback('{"servings":2}')).toEqual({ title: "Untitled" });
     await expect(cardOrFallback('{"title":')).rejects.toThrow();
+  });
+
+  it("admits bytes onto the Result track and reads a tool call", async () => {
+    let bytes = new TextEncoder().encode("adaptate");
+    let digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))]
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("");
+    let writes: Uint8Array[] = [];
+    expect(await writeIfAdmitted(bytes, digest, async (admitted) => {
+      writes.push(admitted);
+    })).toBe("stored");
+    expect(writes).toEqual([bytes]);
+    expect(await writeIfAdmitted(bytes, "00", async () => {
+      writes.push(bytes);
+    })).toBe("rejected");
+    expect(writes).toEqual([bytes]);
+    async function* chunks() {
+      yield '{"tool":"lookup","args":{"city":"Malmo"}}';
+    }
+    let result = await readAdmittedToolCall(chunks());
+    expect(result?.ok && result.value).toEqual({ tool: "lookup", args: { city: "Malmo" } });
   });
 
   it("guards an OpenAPI invoice and a streamed tool call on two tracks", async () => {

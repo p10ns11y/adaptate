@@ -71,6 +71,7 @@ Agents can read [llms.txt](../llms.txt) for an index, or [llms-full.txt](../llms
 - [Zod](zod.md): one Zod schema, a `Config` per view, and the Standard Schema interface.
 - [Effect](effect.md): run the same checks in an Effect pipeline.
 - [Find your choke points](choke-points.md): parse to an ok or error track, then map, flatMap, or recover.
+- [App layout](layout.md): organs, circulation, timescales, and demand-driven wake as recipes, with `admit` and `parseStream` as the API.
 - [TypeScript](typescript.md): types ship in the package and are checked on TypeScript 7 and 6.
 - [Subpaths](subpaths.md): the published entry points, and which peers each one loads.
 - [Optional peers](optional-peers.md): effect, js-yaml, and the ref parser load only when that code is imported.
@@ -78,6 +79,7 @@ Agents can read [llms.txt](../llms.txt) for an index, or [llms-full.txt](../llms
 - [Runtime verification](verification.md): fail-closed in-memory hooks before any write to disk.
 - [Migration 2.4](migration-2.4.md): YAML and the ref parser became optional peers.
 - [Migration 3.0](migration-3.0.md): additive `makeFeed`, `@adaptate/core/verify`, and optional acceleration packages.
+- [Migration 4.0](migration-4.0.md): sinks require `Admitted` bytes from `admit`.
 - [Development](development.md): install, test, and build this repository.
 
 ## API
@@ -1040,6 +1042,8 @@ import { parse } from "@adaptate/core/result";
 parse(schema, input).map(render).recover(showIssues);
 ```
 
+Bytes use the same track. [`admit`](verification.md) runs the in-memory checks and returns a `Result`. The ok value is `Admitted`; a `Sink` rejects a raw `Uint8Array`. `parse` and `parseStream` stay the place untrusted JSON becomes a `Result`. `admit` does not parse, and it does not open a second success type beside that track.
+
 The file below is typechecked and run by the site tests.
 
 <!-- snippet: usages/choke-points.ts -->
@@ -1109,6 +1113,82 @@ flowchart LR
 `parseStream` reads strict JSON only, with no revivers or references. That kind of revival is how CVE-2025-55182 (React Server Components, CVSS 10.0, December 2025) became remote code execution.
 
 
+# App layout
+
+Source: docs/layout.md
+
+---
+title: "App layout"
+description: "Organs, circulation, timescales, and demand-driven wake stay recipes. admit and parseStream stay the API."
+answer: "Lay an app out as organs joined by streams. Untrusted JSON becomes a Result only through parse or parseStream. admit brands bytes that passed every check, and a Sink accepts only those bytes. Heavier backends wake when a buffer is large; JavaScript stays the default."
+faq:
+  - question: "Which of these ideas are functions?"
+    answer: "None. Organs, circulation, timescales, and demand-driven wake are names for how you lay an app out. The functions are parse, parseStream, admit, and the accel router that already exists."
+  - question: "Where does a write sit?"
+    answer: "After admit returns ok. Pass that Admitted value to a Sink. The error branch has no Admitted value, so a failing hash never reaches the sink."
+---
+
+# App layout
+
+These names describe layout. They are not types, and this library does not ship a framework around them.
+
+| Name | What it asks you to do | What you call |
+| --- | --- | --- |
+| Organ | Give one module one job: transform a schema, read a stream, or check bytes. | `transformSchema`, `parseStream`, `admit` |
+| Circulation | Move values as streams, and leave an organ only as a `Result`. | `parseStream`, async iterables |
+| Timescale | Keep a small chunk on the JS parser. Reach for a heavier backend only when the buffer is large. | `@adaptate/accel` size router, JS under ~32 KiB |
+| Demand-driven wake | Run a backend when a caller asks for a check, not on a timer. If the optional backend is missing, stay on JavaScript. | `admit` from `@adaptate/accel` |
+
+```mermaid
+flowchart LR
+  Input["untrusted input"] --> Parse["parse or parseStream"]
+  Parse --> Result["Result"]
+  Bytes["bytes"] --> Admit["admit"]
+  Admit --> Result
+  Result -->|"ok Admitted"| Sink["Sink"]
+  Result -->|"err"| Drop["nothing written"]
+```
+
+## parseStream
+
+A tool call that is still arriving stays on the Result track. The last step is the full value, or an error when the stream ends without one complete JSON value.
+
+```ts
+import { z } from "zod";
+import { parseStream } from "@adaptate/core/result";
+
+let toolCall = z.object({
+  tool: z.string().min(1),
+  args: z.record(z.string(), z.unknown()),
+});
+
+export async function readToolCall(chunks: AsyncIterable<string>) {
+  for await (let step of parseStream(chunks, toolCall)) {
+    if (step.done) return step.result;
+  }
+  return undefined;
+}
+```
+
+## admit, then the sink
+
+The router version some sketches pass a `store` callback and return a stored/not-stored object. That object would sit beside `Result`. `admit` returns `Result<Admitted>` instead, and the sink stays in your code. `@adaptate/accel` `admit` uses the router that is already there. It does not add a second router. JavaScript is the default path.
+
+```ts
+import { admit } from "@adaptate/accel";
+import type { Sink } from "@adaptate/core/admit";
+
+export async function storeIfAdmitted(bytes: Uint8Array, sha256: string, write: Sink) {
+  let checked = await admit(bytes, { sha256 });
+  if (!checked.ok) return { stored: false as const, reason: checked.error.reason };
+  await write(checked.value);
+  return { stored: true as const };
+}
+```
+
+Without the optional accel package, call `admit` from `@adaptate/core/admit` with the core manifest (`hash`, `size`, `mime`, `name`). The `Admitted` type is the same, so the sink does not care which function produced it. The checked file is [Runtime verification](verification.md). The JSON track is [Find your choke points](choke-points.md).
+
+
 # TypeScript
 
 Source: docs/typescript.md
@@ -1150,7 +1230,7 @@ Source: docs/subpaths.md
 ---
 title: "Subpaths"
 description: "The published entry points, and which peers each one loads."
-answer: "@adaptate/core publishes seven entry points: the root, /stream, /stream-incremental, /standard, /effect, /result, and /verify. zod is the only required peer, and effect loads only from /effect. Optional acceleration lives in separate packages, not in core."
+answer: "@adaptate/core publishes eight entry points: the root, /stream, /stream-incremental, /standard, /effect, /result, /verify, and /admit. zod is the only required peer, and effect loads only from /effect. Optional acceleration lives in separate packages, not in core."
 faq:
   - question: "Which entry point should a chat UI use?"
     answer: "@adaptate/core/stream-incremental for long streams, or @adaptate/core/stream for the re-parse path and createFrameThrottle."
@@ -1160,7 +1240,7 @@ faq:
 
 # Subpaths
 
-`@adaptate/core` publishes seven entries and has no `dependencies`. `zod@^3.25.0 || ^4.0.0` is the required peer. `effect@^4.0.0` is an optional peer and is imported only by `@adaptate/core/effect`.
+`@adaptate/core` publishes eight entries and has no `dependencies`. `zod@^3.25.0 || ^4.0.0` is the required peer. `effect@^4.0.0` is an optional peer and is imported only by `@adaptate/core/effect`.
 
 ```mermaid
 flowchart LR
@@ -1171,6 +1251,7 @@ flowchart LR
   zod --> effect["@adaptate/core/effect"]
   zod --> result["@adaptate/core/result"]
   zod --> verify["@adaptate/core/verify"]
+  zod --> admit["@adaptate/core/admit"]
   effectPeer["effect optional peer"] -.-> effect
 ```
 
@@ -1183,6 +1264,7 @@ flowchart LR
 | `@adaptate/core/result` | `parse`, `parseAsync`, `parseStream`, `ok`, `err`, `isResult`, `isSettled`, `Result`, `Ok`, `Err`, `Track`, `Issues`, `StreamStep`, `JsonPath` |
 | `@adaptate/core/effect` | `validate`, `validatePartial`, `createEffectStreamValidator`, `AdaptateValidationError`, `AdaptateParseError`, `ConfigReport`, `FinalReport` |
 | `@adaptate/core/verify` | `hashBuffer`, `hexFromBytes`, `normalizeHex`, `verifiersFrom`, `verifyBuffer`, `verifyStream`, `Verifier`, `VerifyContext`, `VerifyFailure`, `VerifyManifest`, `HashAlgorithm`, `VerifyCheck`, `VerifyResult` |
+| `@adaptate/core/admit` | `admit`, `admitStream`, `Admitted`, `Sink` |
 
 `@adaptate/core/stream-incremental` also exports `createTrackedFeed` and `TrackedFeed`, which `makeFeed` returns.
 
@@ -1295,6 +1377,16 @@ const checked = await verifyInMemory(bytes, {
 });
 ```
 
+`admit` from `@adaptate/accel` runs that same router and returns the `Admitted` brand from `@adaptate/core/admit`. A `Sink` can take the ok value without knowing which backend ran the check. JavaScript remains the default.
+
+```ts
+import { admit } from "@adaptate/accel";
+import type { Sink } from "@adaptate/core/admit";
+
+let checked = await admit(bytes, { sha256: expectedDigest });
+if (checked.ok) await sink(checked.value);
+```
+
 `verifyInMemory` probes `@adaptate/native` and `@adaptate/wasm` when they are installed, then falls back to JavaScript. A browser can ship `@adaptate/wasm` without the Node-API package. A Node service can use `@adaptate/native` and skip WASM.
 
 ## Measured numbers
@@ -1330,7 +1422,7 @@ Source: docs/verification.md
 ---
 title: "Runtime verification"
 description: "Fail-closed in-memory hooks that verify a buffer before any bytes are written to disk."
-answer: "v3 adds @adaptate/core/verify for fail-closed in-memory checks (issue 84). hashBuffer, verifyBuffer, and verifyStream can hash a buffer, check size, type, or name, and run a formal or custom verifier — all before anything is written. If a check fails, the bytes stay in memory and are discarded."
+answer: "admit runs the in-memory checks and returns a Result. The ok value is the same bytes, branded as Admitted, and a Sink accepts only those bytes. A failed check or an empty manifest stays on the error track, so nothing is written."
 faq:
   - question: "What happens when a check fails?"
     answer: "The hook fails closed. Nothing is stored. You get a typed error for the check that failed, and the buffer is discarded."
@@ -1376,6 +1468,69 @@ const streamed = await verifyStream(chunks, {
 ```
 
 `@adaptate/core/verify` is part of zero-dependency `@adaptate/core`. For a large or batched buffer, `@adaptate/accel` can size-route the same kind of check; see [Acceleration](accel.md). Pair this with [`makeFeed`](v3.md) when the bytes arrive as a stream.
+
+## Admitted bytes
+
+`verifyBuffer` tells you the checks passed. It does not stop a later line from writing the original `Uint8Array`. `admit` and `admitStream` run those same checks and, only on success, return the existing [`Result`](choke-points.md) ok track with the bytes branded as `Admitted`. The brand is a type-only property: the ok value is the same `Uint8Array` `verifyBuffer` returned, with no wrapper and no copy.
+
+A `Sink` is a function that accepts `Admitted` and rejects a raw `Uint8Array`. The sink stays in your code. Adaptate does not open files.
+
+```ts
+import { admit, type Sink } from "@adaptate/core/admit";
+
+let sink: Sink = async (bytes) => {
+  await writeFile(path, bytes);
+};
+
+let checked = await admit(bytes, { hash: { value: expectedSha256 } });
+if (checked.ok) await sink(checked.value);
+```
+
+A wrong hash or an empty manifest is `err`. That branch has no `Admitted` value, so the sink is not called. `@adaptate/accel` exports its own `admit` for the same `Admitted` type. It uses the existing size router, and JavaScript stays the default under ~32 KiB and whenever an optional backend is missing.
+
+```ts
+import { admit } from "@adaptate/accel";
+import type { Sink } from "@adaptate/core/admit";
+
+let checked = await admit(bytes, { sha256: expectedDigest });
+if (checked.ok) await sink(checked.value);
+```
+
+The file below is typechecked and run by the site tests. It is the choke-point pattern: `parseStream` returns a `Result`, and `admit` puts verified bytes on that same track.
+
+<!-- snippet: usages/admit.ts -->
+```ts
+import { admit, type Sink } from "@adaptate/core/admit";
+import { parseStream } from "@adaptate/core/result";
+import { z } from "zod";
+
+let toolCall = z.object({
+  tool: z.string().min(1),
+  args: z.record(z.string(), z.unknown()),
+});
+
+export async function readToolCall(chunks: AsyncIterable<string>) {
+  for await (let step of parseStream(chunks, toolCall)) {
+    if (step.done) return step.result;
+  }
+  return undefined;
+}
+
+export async function writeIfAdmitted(
+  bytes: Uint8Array,
+  digest: string,
+  write: Sink,
+): Promise<"stored" | "rejected"> {
+  let checked = await admit(bytes, {
+    hash: { value: digest },
+    size: bytes.byteLength,
+  });
+  if (!checked.ok) return "rejected";
+  await write(checked.value);
+  return "stored";
+}
+```
+<!-- /snippet -->
 
 This page is under Advanced because the hooks check untrusted buffers in memory, not ordinary fields on a small tool-call chunk. If a hook cannot decide, it does not write.
 
@@ -1446,6 +1601,48 @@ What does not change:
 If you already consume 2.4, upgrade when the v3 npm release ships, then add only the new imports you want. No rewrite is required.
 
 
+# Migration 4.0
+
+Source: docs/migration-4.0.md
+
+---
+title: "Migration 4.0"
+description: "v4 brands bytes that passed admit. A Sink accepts Admitted bytes and rejects a raw Uint8Array."
+answer: "v4 adds admit and admitStream on the existing Result track. The breaking change: sinks now require Admitted bytes. parse, parseStream, and verifyBuffer keep their current signatures. JavaScript stays the default accel path."
+faq:
+  - question: "Do I have to change parse or parseStream?"
+    answer: "No. They still return a Result. Adopt admit only at the write that should require a passed check."
+  - question: "What happens to verifyBuffer?"
+    answer: "It still returns its own verdict and the same bytes. To make a write reject unchecked bytes, pass those bytes to admit and give the ok value to a Sink."
+---
+
+# Migration 3.0 → 4.0
+
+## Sinks now require Admitted bytes
+
+This is the breaking change. A `Sink` from `@adaptate/core/admit` accepts `Admitted` bytes and rejects a raw `Uint8Array` in the type checker. `admit` and `admitStream` are the functions that produce that brand, and only after every check passes. The brand adds no runtime field and no copy.
+
+```ts
+import { admit, type Sink } from "@adaptate/core/admit";
+
+let sink: Sink = async (bytes) => {
+  await writeFile(path, bytes);
+};
+
+let checked = await admit(bytes, { hash: { value: expectedSha256 } });
+if (checked.ok) await sink(checked.value);
+```
+
+A failed hash or an empty manifest is `err`. That branch has no `Admitted` value, so the sink is not called and nothing is written.
+
+What does not change:
+
+- `parse` and `parseStream` stay the choke point for untrusted JSON. `admit` returns the same `Result` type; it does not add a second success type.
+- `verifyBuffer` and `verifyStream` keep their signatures. The JS verifier is unchanged.
+- `@adaptate/accel` still routes small buffers and missing optional backends to JavaScript. Its `admit` returns the same `Admitted` type after that router runs.
+- Organs, circulation, timescales, and demand-driven wake stay a layout guide. See [App layout](layout.md). They are not a new API.
+
+
 # Development
 
 Source: docs/development.md
@@ -1483,6 +1680,146 @@ pnpm typecheck
 Agent procedures: [AGENTS.md](../AGENTS.md), [skills/](../skills/). Dev container: [.devcontainer/README.md](../.devcontainer/README.md).
 
 License: MIT.
+
+
+# Function: admit()
+
+Source: docs/api/core/admit/functions/admit.md
+
+---
+title: "Function: admit()"
+description: "Exported from @adaptate/core/admit."
+---
+
+# Function: admit()
+
+> **admit**(`bytes`, `manifestOrVerifiers`, `context?`): `Promise`\<[`Result`](../../result/type-aliases/Result.md)\<[`Admitted`](../type-aliases/Admitted.md)\<`Uint8Array`\<`ArrayBufferLike`\>\>, readonly [`VerifyFailure`](../../verify/interfaces/VerifyFailure.md)[]\>\>
+
+## Parameters
+
+### bytes
+
+`Uint8Array`
+
+### manifestOrVerifiers
+
+[`VerifyManifest`](../../verify/interfaces/VerifyManifest.md) \| readonly [`Verifier`](../../verify/interfaces/Verifier.md)[]
+
+### context?
+
+`Omit`\<[`VerifyContext`](../../verify/interfaces/VerifyContext.md), `"bytes"`\>
+
+## Returns
+
+`Promise`\<[`Result`](../../result/type-aliases/Result.md)\<[`Admitted`](../type-aliases/Admitted.md)\<`Uint8Array`\<`ArrayBufferLike`\>\>, readonly [`VerifyFailure`](../../verify/interfaces/VerifyFailure.md)[]\>\>
+
+
+# Function: admitStream()
+
+Source: docs/api/core/admit/functions/admitStream.md
+
+---
+title: "Function: admitStream()"
+description: "Exported from @adaptate/core/admit."
+---
+
+# Function: admitStream()
+
+> **admitStream**(`source`, `manifestOrVerifiers`, `context?`): `Promise`\<[`Result`](../../result/type-aliases/Result.md)\<[`Admitted`](../type-aliases/Admitted.md)\<`Uint8Array`\<`ArrayBufferLike`\>\>, readonly [`VerifyFailure`](../../verify/interfaces/VerifyFailure.md)[]\>\>
+
+## Parameters
+
+### source
+
+`AsyncIterable`\<`Uint8Array`\<`ArrayBufferLike`\>\>
+
+### manifestOrVerifiers
+
+[`VerifyManifest`](../../verify/interfaces/VerifyManifest.md) \| readonly [`Verifier`](../../verify/interfaces/Verifier.md)[]
+
+### context?
+
+`Omit`\<[`VerifyContext`](../../verify/interfaces/VerifyContext.md), `"bytes"`\>
+
+## Returns
+
+`Promise`\<[`Result`](../../result/type-aliases/Result.md)\<[`Admitted`](../type-aliases/Admitted.md)\<`Uint8Array`\<`ArrayBufferLike`\>\>, readonly [`VerifyFailure`](../../verify/interfaces/VerifyFailure.md)[]\>\>
+
+
+# admit
+
+Source: docs/api/core/admit/index.md
+
+---
+title: "admit"
+description: "Exported from @adaptate/core/admit."
+---
+
+# admit
+
+## Type Aliases
+
+- [Admitted](type-aliases/Admitted.md)
+- [Sink](type-aliases/Sink.md)
+
+## Functions
+
+- [admit](functions/admit.md)
+- [admitStream](functions/admitStream.md)
+
+
+# Type Alias: Admitted\<T\>
+
+Source: docs/api/core/admit/type-aliases/Admitted.md
+
+---
+title: "Type Alias: Admitted\\<T\\>"
+description: "Bytes that passed every check in `admit` or `admitStream`. The brand exists only in the type system."
+---
+
+# Type Alias: Admitted\<T\>
+
+> **Admitted**\<`T`\> = `T` & `object`
+
+Bytes that passed every check in `admit` or `admitStream`. The brand exists only in the type system.
+
+## Type Parameters
+
+### T
+
+`T` *extends* `Uint8Array` = `Uint8Array`
+
+## Type Declaration
+
+### \[admitted\]
+
+> `readonly` **\[admitted\]**: `"Admitted"`
+
+
+# Type Alias: Sink
+
+Source: docs/api/core/admit/type-aliases/Sink.md
+
+---
+title: "Type Alias: Sink"
+description: "A write that accepts admitted bytes and rejects a raw `Uint8Array`."
+---
+
+# Type Alias: Sink
+
+> **Sink** = (`bytes`) => `Promise`\<`void`\>
+
+A write that accepts admitted bytes and rejects a raw `Uint8Array`.
+
+## Parameters
+
+### bytes
+
+[`Admitted`](Admitted.md)
+
+## Returns
+
+`Promise`\<`void`\>
 
 
 # Class: AdaptateParseError
@@ -1932,6 +2269,7 @@ description: "Exported from @adaptate/core."
 
 ## Modules
 
+- [admit](admit/index.md)
 - [effect](effect/index.md)
 - [index](index/index.md)
 - [result](result/index.md)
@@ -4452,6 +4790,10 @@ Generated from the `.d.ts` files that ship in `@adaptate/core` and `@adaptate/ut
 
 ## @adaptate/core
 
+- [Function: admit()](core/admit/functions/admit.md): Exported from @adaptate/core/admit.
+- [Function: admitStream()](core/admit/functions/admitStream.md): Exported from @adaptate/core/admit.
+- [Type Alias: Admitted\<T\>](core/admit/type-aliases/Admitted.md): Bytes that passed every check in `admit` or `admitStream`. The brand exists only in the type system.
+- [Type Alias: Sink](core/admit/type-aliases/Sink.md): A write that accepts admitted bytes and rejects a raw `Uint8Array`.
 - [Class: AdaptateParseError](core/effect/classes/AdaptateParseError.md): Exported from @adaptate/core/effect.
 - [Class: AdaptateValidationError](core/effect/classes/AdaptateValidationError.md): Exported from @adaptate/core/effect.
 - [Function: createEffectStreamValidator()](core/effect/functions/createEffectStreamValidator.md): Exported from @adaptate/core/effect.

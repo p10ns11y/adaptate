@@ -8,7 +8,11 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "types": ["node"],
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@adaptate/core/admit": ["../core/src/admit.ts"],
+      "@adaptate/core/result": ["../core/src/result.ts"]
+    }
   },
   "include": ["src/**/*.ts"]
 }

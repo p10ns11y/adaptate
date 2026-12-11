@@ -17,6 +17,8 @@
     "types": ["node"],
     "paths": {
       "@adaptate/core": ["./packages/core/src"],
+      "@adaptate/core/admit": ["./packages/core/src/admit.ts"],
+      "@adaptate/core/result": ["./packages/core/src/result.ts"],
       "@adaptate/utils": ["./packages/utils/src"],
       "@adaptate/utils/*": ["./packages/utils/src/*"],
       "#utils/*": ["./packages/utils/src/*"]

@@ -15,6 +15,7 @@ export default defineConfig({
         "node:crypto",
         "@adaptate/native",
         "@adaptate/wasm",
+        /^@adaptate\/core(\/.*)?$/,
       ],
     },
   },

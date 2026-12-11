@@ -1,6 +1,15 @@
-import { defineConfig } from 'vitest/config';
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "vitest/config";
+
+let repositoryRoot = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      "@adaptate/core/admit": `${repositoryRoot}packages/core/src/admit.ts`,
+      "@adaptate/core/result": `${repositoryRoot}packages/core/src/result.ts`,
+    },
+  },
   test: {
     globals: true,
     environment: 'node',

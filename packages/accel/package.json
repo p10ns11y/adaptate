@@ -29,6 +29,9 @@
     "check-types": "tsc --noEmit -p tsconfig.json",
     "lint": "oxlint --type-aware -c ../../.oxlintrc.json ./src"
   },
+  "dependencies": {
+    "@adaptate/core": "workspace:*"
+  },
   "optionalDependencies": {
     "@adaptate/native": "workspace:*",
     "@adaptate/wasm": "workspace:*"

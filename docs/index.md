@@ -63,6 +63,7 @@ Agents can read [llms.txt](../llms.txt) for an index, or [llms-full.txt](../llms
 - [Zod](zod.md): one Zod schema, a `Config` per view, and the Standard Schema interface.
 - [Effect](effect.md): run the same checks in an Effect pipeline.
 - [Find your choke points](choke-points.md): parse to an ok or error track, then map, flatMap, or recover.
+- [App layout](layout.md): organs, circulation, timescales, and demand-driven wake as recipes, with `admit` and `parseStream` as the API.
 - [TypeScript](typescript.md): types ship in the package and are checked on TypeScript 7 and 6.
 - [Subpaths](subpaths.md): the published entry points, and which peers each one loads.
 - [Optional peers](optional-peers.md): effect, js-yaml, and the ref parser load only when that code is imported.
@@ -70,6 +71,7 @@ Agents can read [llms.txt](../llms.txt) for an index, or [llms-full.txt](../llms
 - [Runtime verification](verification.md): fail-closed in-memory hooks before any write to disk.
 - [Migration 2.4](migration-2.4.md): YAML and the ref parser became optional peers.
 - [Migration 3.0](migration-3.0.md): additive `makeFeed`, `@adaptate/core/verify`, and optional acceleration packages.
+- [Migration 4.0](migration-4.0.md): sinks require `Admitted` bytes from `admit`.
 - [Development](development.md): install, test, and build this repository.
 
 ## API

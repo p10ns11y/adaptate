@@ -34,5 +34,6 @@ export {
   readWasmAvailability,
 } from "./probe.js";
 export type { NativeAvailability, ProbeLoaders } from "./probe.js";
+export { admit, type AccelVerifyFailure } from "./admit.js";
 export { defaultLoadBackend, verifyBatch, verifyInMemory } from "./run.js";
 export type { VerifyRunOptions } from "./run.js";
