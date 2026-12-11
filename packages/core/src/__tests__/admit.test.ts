@@ -134,4 +134,22 @@ describe("admitStream", () => {
       value: "closed",
     });
   });
+
+  it("returns err when the source throws after a chunk and does not call the sink", async () => {
+    async function* parts() {
+      yield payload.slice(0, 4);
+      throw new Error("stream closed early");
+    }
+    let calls = 0;
+    let sink: Sink = async () => {
+      calls += 1;
+    };
+    let failed = await admitStream(parts(), { size: payload.byteLength });
+    expect(failed).toMatchObject({
+      ok: false,
+      error: [{ check: "custom", message: "stream closed early" }],
+    });
+    if (failed.ok) await sink(failed.value);
+    expect(calls).toBe(0);
+  });
 });

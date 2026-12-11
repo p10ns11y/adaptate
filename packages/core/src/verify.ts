@@ -223,6 +223,10 @@ export async function verifyStream(
   context?: Omit<VerifyContext, "bytes">,
 ): Promise<VerifyResult<Uint8Array>> {
   const parts: Uint8Array[] = [];
-  for await (const part of source) parts.push(part);
+  try {
+    for await (const part of source) parts.push(part);
+  } catch (cause) {
+    return fail([failureFromCause(cause, "custom")]);
+  }
   return verifyBuffer(collectBytes(parts), manifestOrVerifiers, context);
 }

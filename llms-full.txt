@@ -1471,7 +1471,9 @@ const streamed = await verifyStream(chunks, {
 
 ## Admitted bytes
 
-`verifyBuffer` tells you the checks passed. It does not stop a later line from writing the original `Uint8Array`. `admit` and `admitStream` run those same checks and, only on success, return the existing [`Result`](choke-points.md) ok track with the bytes branded as `Admitted`. The brand is a type-only property: the ok value is the same `Uint8Array` `verifyBuffer` returned, with no wrapper and no copy.
+`verifyBuffer` tells you the checks passed. It does not stop a later line from writing the original `Uint8Array`. `admit` and `admitStream` run those same checks and, only on success, return the existing [`Result`](choke-points.md) ok track with the bytes branded as `Admitted`. The brand is type-only, with no runtime cost and no runtime check. The ok value is the same `Uint8Array` the verifier returned, with no wrapper and no copy.
+
+`admitStream` buffers the whole stream in memory before it checks. There is no size cap. A source that throws is an `err` on that same `Result`, shaped as `{ check: "custom", message }`. The sink is not called.
 
 A `Sink` is a function that accepts `Admitted` and rejects a raw `Uint8Array`. The sink stays in your code. Adaptate does not open files.
 
