@@ -22,6 +22,7 @@ let packagesToDocument = [
       join(repositoryRoot, "packages/core/build/effect.d.ts"),
       join(repositoryRoot, "packages/core/build/result.d.ts"),
       join(repositoryRoot, "packages/core/build/verify.d.ts"),
+      join(repositoryRoot, "packages/core/build/admit.d.ts"),
     ],
   },
   {

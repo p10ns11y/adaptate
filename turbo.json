@@ -9,6 +9,10 @@
       "dependsOn": ["@adaptate/core#build", "@adaptate/utils#build"],
       "outputs": ["dist/**"]
     },
+    "@adaptate/accel#build": {
+      "dependsOn": ["@adaptate/core#build", "^check-types", "^test"],
+      "outputs": ["build/**"]
+    },
     "adaptate-site#build": {
       "dependsOn": ["@adaptate/core#build", "@adaptate/utils#build", "@adaptate/wasm#build"],
       "env": ["SITE_URL"],

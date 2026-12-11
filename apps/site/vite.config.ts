@@ -81,6 +81,7 @@ export default defineConfig({
     alias: {
       "@adaptate/wasm/runtime": resolve(repositoryRoot, "packages/wasm/src/runtime.ts"),
       "@adaptate/core/verify": resolve(repositoryRoot, "packages/core/src/verify.ts"),
+      "@adaptate/core/admit": resolve(repositoryRoot, "packages/core/src/admit.ts"),
     },
   },
 });

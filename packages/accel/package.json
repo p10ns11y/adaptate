@@ -1,6 +1,6 @@
 {
   "name": "@adaptate/accel",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "description": "Optional acceleration router with a pure JavaScript streaming scanner and in-memory manifest verifier",
   "author": {
     "name": "Peramanathan Sathyamoorthy",
@@ -28,6 +28,9 @@
     "build": "vite build && tsc -p tsconfig.build.json",
     "check-types": "tsc --noEmit -p tsconfig.json",
     "lint": "oxlint --type-aware -c ../../.oxlintrc.json ./src"
+  },
+  "dependencies": {
+    "@adaptate/core": "workspace:*"
   },
   "optionalDependencies": {
     "@adaptate/native": "workspace:*",

@@ -17,6 +17,7 @@ Paths are relative to the repository root. There is no deployed documentation si
 - [Zod](docs/zod.md): Use one Zod schema with a Config per view, and check it through the Standard Schema interface.
 - [Effect](docs/effect.md): Run the same checks in an Effect pipeline. Effect is an optional peer.
 - [Find your choke points](docs/choke-points.md): Guard the few places where bad or partial data breaks an app, with a Result that keeps an ok track and an error track.
+- [App layout](docs/layout.md): Organs, circulation, timescales, and demand-driven wake stay recipes. admit and parseStream stay the API.
 - [TypeScript](docs/typescript.md): Types ship in the npm package. CI checks them on TypeScript 7 and 6.
 - [Subpaths](docs/subpaths.md): The published entry points, and which peers each one loads.
 - [Optional peers](docs/optional-peers.md): effect, js-yaml, and the ref parser load only when that code is imported. Acceleration packages are separate optional installs.
@@ -24,10 +25,16 @@ Paths are relative to the repository root. There is no deployed documentation si
 - [Runtime verification](docs/verification.md): Fail-closed in-memory hooks that verify a buffer before any bytes are written to disk.
 - [Migration 2.4](docs/migration-2.4.md): YAML and the ref parser became optional peers between 2.3 and 2.4.
 - [Migration 3.0](docs/migration-3.0.md): v3 is additive: makeFeed, @adaptate/core/verify, and optional acceleration packages, with the default install still zero-dep.
+- [Migration 4.0](docs/migration-4.0.md): v4 brands bytes that passed admit. A Sink accepts Admitted bytes and rejects a raw Uint8Array.
 - [Development](docs/development.md): Install, test, and build this repository with pnpm.
 
 ## API
 
+- [Function: admit()](docs/api/core/admit/functions/admit.md): Exported from @adaptate/core/admit.
+- [Function: admitStream()](docs/api/core/admit/functions/admitStream.md): Exported from @adaptate/core/admit.
+- [admit](docs/api/core/admit/index.md): Exported from @adaptate/core/admit.
+- [Type Alias: Admitted\<T\>](docs/api/core/admit/type-aliases/Admitted.md): Bytes that passed every check in `admit` or `admitStream`. The brand exists only in the type system.
+- [Type Alias: Sink](docs/api/core/admit/type-aliases/Sink.md): A write that accepts admitted bytes and rejects a raw `Uint8Array`.
 - [Class: AdaptateParseError](docs/api/core/effect/classes/AdaptateParseError.md): Exported from @adaptate/core/effect.
 - [Class: AdaptateValidationError](docs/api/core/effect/classes/AdaptateValidationError.md): Exported from @adaptate/core/effect.
 - [Function: createEffectStreamValidator()](docs/api/core/effect/functions/createEffectStreamValidator.md): Exported from @adaptate/core/effect.

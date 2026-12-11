@@ -1,7 +1,7 @@
 ---
 title: "Subpaths"
 description: "The published entry points, and which peers each one loads."
-answer: "@adaptate/core publishes seven entry points: the root, /stream, /stream-incremental, /standard, /effect, /result, and /verify. zod is the only required peer, and effect loads only from /effect. Optional acceleration lives in separate packages, not in core."
+answer: "@adaptate/core publishes eight entry points: the root, /stream, /stream-incremental, /standard, /effect, /result, /verify, and /admit. zod is the only required peer, and effect loads only from /effect. Optional acceleration lives in separate packages, not in core."
 faq:
   - question: "Which entry point should a chat UI use?"
     answer: "@adaptate/core/stream-incremental for long streams, or @adaptate/core/stream for the re-parse path and createFrameThrottle."
@@ -11,7 +11,7 @@ faq:
 
 # Subpaths
 
-`@adaptate/core` publishes seven entries and has no `dependencies`. `zod@^3.25.0 || ^4.0.0` is the required peer. `effect@^4.0.0` is an optional peer and is imported only by `@adaptate/core/effect`.
+`@adaptate/core` publishes eight entries and has no `dependencies`. `zod@^3.25.0 || ^4.0.0` is the required peer. `effect@^4.0.0` is an optional peer and is imported only by `@adaptate/core/effect`.
 
 ```mermaid
 flowchart LR
@@ -22,6 +22,7 @@ flowchart LR
   zod --> effect["@adaptate/core/effect"]
   zod --> result["@adaptate/core/result"]
   zod --> verify["@adaptate/core/verify"]
+  zod --> admit["@adaptate/core/admit"]
   effectPeer["effect optional peer"] -.-> effect
 ```
 
@@ -34,6 +35,7 @@ flowchart LR
 | `@adaptate/core/result` | `parse`, `parseAsync`, `parseStream`, `ok`, `err`, `isResult`, `isSettled`, `Result`, `Ok`, `Err`, `Track`, `Issues`, `StreamStep`, `JsonPath` |
 | `@adaptate/core/effect` | `validate`, `validatePartial`, `createEffectStreamValidator`, `AdaptateValidationError`, `AdaptateParseError`, `ConfigReport`, `FinalReport` |
 | `@adaptate/core/verify` | `hashBuffer`, `hexFromBytes`, `normalizeHex`, `verifiersFrom`, `verifyBuffer`, `verifyStream`, `Verifier`, `VerifyContext`, `VerifyFailure`, `VerifyManifest`, `HashAlgorithm`, `VerifyCheck`, `VerifyResult` |
+| `@adaptate/core/admit` | `admit`, `admitStream`, `Admitted`, `Sink` |
 
 `@adaptate/core/stream-incremental` also exports `createTrackedFeed` and `TrackedFeed`, which `makeFeed` returns.
 

@@ -1,7 +1,7 @@
 ---
 title: "Runtime verification"
 description: "Fail-closed in-memory hooks that verify a buffer before any bytes are written to disk."
-answer: "v3 adds @adaptate/core/verify for fail-closed in-memory checks (issue 84). hashBuffer, verifyBuffer, and verifyStream can hash a buffer, check size, type, or name, and run a formal or custom verifier — all before anything is written. If a check fails, the bytes stay in memory and are discarded."
+answer: "admit runs the in-memory checks and returns a Result. The ok value is the same bytes, branded as Admitted, and a Sink accepts only those bytes. A failed check or an empty manifest stays on the error track, so nothing is written."
 faq:
   - question: "What happens when a check fails?"
     answer: "The hook fails closed. Nothing is stored. You get a typed error for the check that failed, and the buffer is discarded."
@@ -47,5 +47,70 @@ const streamed = await verifyStream(chunks, {
 ```
 
 `@adaptate/core/verify` is part of zero-dependency `@adaptate/core`. For a large or batched buffer, `@adaptate/accel` can size-route the same kind of check; see [Acceleration](accel.md). Pair this with [`makeFeed`](v3.md) when the bytes arrive as a stream.
+
+## Admitted bytes
+
+`verifyBuffer` tells you the checks passed. It does not stop a later line from writing the original `Uint8Array`. `admit` and `admitStream` run those same checks and, only on success, return the existing [`Result`](choke-points.md) ok track with the bytes branded as `Admitted`. The brand is type-only, with no runtime cost and no runtime check. The ok value is the same `Uint8Array` the verifier returned, with no wrapper and no copy.
+
+`admitStream` buffers the whole stream in memory before it checks. There is no size cap. A source that throws is an `err` on that same `Result`, shaped as `{ check: "custom", message }`. The sink is not called.
+
+A `Sink` is a function that accepts `Admitted` and rejects a raw `Uint8Array`. The sink stays in your code. Adaptate does not open files.
+
+```ts
+import { admit, type Sink } from "@adaptate/core/admit";
+
+let sink: Sink = async (bytes) => {
+  await writeFile(path, bytes);
+};
+
+let checked = await admit(bytes, { hash: { value: expectedSha256 } });
+if (checked.ok) await sink(checked.value);
+```
+
+A wrong hash or an empty manifest is `err`. That branch has no `Admitted` value, so the sink is not called. `@adaptate/accel` exports its own `admit` for the same `Admitted` type. It uses the existing size router, and JavaScript stays the default under ~32 KiB and whenever an optional backend is missing.
+
+```ts
+import { admit } from "@adaptate/accel";
+import type { Sink } from "@adaptate/core/admit";
+
+let checked = await admit(bytes, { sha256: expectedDigest });
+if (checked.ok) await sink(checked.value);
+```
+
+The file below is typechecked and run by the site tests. It is the choke-point pattern: `parseStream` returns a `Result`, and `admit` puts verified bytes on that same track.
+
+<!-- snippet: usages/admit.ts -->
+```ts
+import { admit, type Sink } from "@adaptate/core/admit";
+import { parseStream } from "@adaptate/core/result";
+import { z } from "zod";
+
+let toolCall = z.object({
+  tool: z.string().min(1),
+  args: z.record(z.string(), z.unknown()),
+});
+
+export async function readToolCall(chunks: AsyncIterable<string>) {
+  for await (let step of parseStream(chunks, toolCall)) {
+    if (step.done) return step.result;
+  }
+  return undefined;
+}
+
+export async function writeIfAdmitted(
+  bytes: Uint8Array,
+  digest: string,
+  write: Sink,
+): Promise<"stored" | "rejected"> {
+  let checked = await admit(bytes, {
+    hash: { value: digest },
+    size: bytes.byteLength,
+  });
+  if (!checked.ok) return "rejected";
+  await write(checked.value);
+  return "stored";
+}
+```
+<!-- /snippet -->
 
 This page is under Advanced because the hooks check untrusted buffers in memory, not ordinary fields on a small tool-call chunk. If a hook cannot decide, it does not write.

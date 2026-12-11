@@ -15,7 +15,9 @@
     "types": ["node", "vite/client"],
     "paths": {
       "@adaptate/wasm/runtime": ["../../packages/wasm/src/runtime.ts"],
-      "@adaptate/core/verify": ["../../packages/core/src/verify.ts"]
+      "@adaptate/core/verify": ["../../packages/core/src/verify.ts"],
+      "@adaptate/core/admit": ["../../packages/core/src/admit.ts"],
+      "@adaptate/core/result": ["../../packages/core/src/result.ts"]
     },
     "noUnusedLocals": true,
     "noUnusedParameters": true,

@@ -42,6 +42,16 @@ const checked = await verifyInMemory(bytes, {
 });
 ```
 
+`admit` from `@adaptate/accel` runs that same router and returns the `Admitted` brand from `@adaptate/core/admit`. A `Sink` can take the ok value without knowing which backend ran the check. JavaScript remains the default.
+
+```ts
+import { admit } from "@adaptate/accel";
+import type { Sink } from "@adaptate/core/admit";
+
+let checked = await admit(bytes, { sha256: expectedDigest });
+if (checked.ok) await sink(checked.value);
+```
+
 `verifyInMemory` probes `@adaptate/native` and `@adaptate/wasm` when they are installed, then falls back to JavaScript. A browser can ship `@adaptate/wasm` without the Node-API package. A Node service can use `@adaptate/native` and skip WASM.
 
 ## Measured numbers

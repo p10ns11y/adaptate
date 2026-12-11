@@ -315,6 +315,21 @@ Bad or truncated JSON fails with `AdaptateParseError`. A value that fails the ba
 
 v3 adds `makeFeed` to `fromAsyncIterableSteps` and `parseStream`, so a stream can use a custom tracked feed without rewriting the parser. `@adaptate/core/verify` adds fail-closed in-memory hash and manifest checks (issue 84). Both stay in zero-dependency `@adaptate/core`. [v3 feeds](docs/v3.md) · [Runtime verification](docs/verification.md)
 
+## Admitted bytes
+
+`admit` runs those checks and returns the existing `Result`. When every check passes, the ok value is the same `Uint8Array` branded as `Admitted`. A `Sink` accepts that value and rejects a raw `Uint8Array`, so a write cannot skip the check and still typecheck. `parse` and `parseStream` stay the choke point for untrusted JSON. [Migration 4.0](docs/migration-4.0.md)
+
+```ts
+import { admit, type Sink } from "@adaptate/core/admit";
+
+const sink: Sink = async (bytes) => {
+  await writeFile(file, bytes);
+};
+
+const checked = await admit(download, { hash: { value: expectedSha256 } });
+if (checked.ok) await sink(checked.value);
+```
+
 ## Advanced: optional acceleration
 
 Most work should stay on `@adaptate/core`. Add `@adaptate/accel`, `@adaptate/wasm`, or `@adaptate/native` only for large buffers, multi-MB verification, or a Rust/WASM host embed. Small streaming chunks (~3 µs) are already faster in pure JS, with no extra install. [Acceleration](docs/accel.md)
@@ -352,6 +367,7 @@ Full tables, including where adaptate is slower than raw Zod: [Performance](docs
 | Every guide | [Docs](docs/index.md) |
 | Where to put a Result | [Find your choke points](docs/choke-points.md) |
 | A custom stream feed or in-memory check | [v3 feeds](docs/v3.md) · [Runtime verification](docs/verification.md) |
+| A write that requires admitted bytes | [Runtime verification](docs/verification.md) · [Migration 4.0](docs/migration-4.0.md) |
 | Large-buffer acceleration | [Acceleration](docs/accel.md) |
 | Each claim on this page and its test | [Proof](docs/proof.md) |
 | The generated API reference | [API](docs/api/index.md) |

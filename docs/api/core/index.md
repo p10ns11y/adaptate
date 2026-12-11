@@ -7,6 +7,7 @@ description: "Exported from @adaptate/core."
 
 ## Modules
 
+- [admit](admit/index.md)
 - [effect](effect/index.md)
 - [index](index/index.md)
 - [result](result/index.md)

@@ -9,6 +9,10 @@ Generated from the `.d.ts` files that ship in `@adaptate/core` and `@adaptate/ut
 
 ## @adaptate/core
 
+- [Function: admit()](core/admit/functions/admit.md): Exported from @adaptate/core/admit.
+- [Function: admitStream()](core/admit/functions/admitStream.md): Exported from @adaptate/core/admit.
+- [Type Alias: Admitted\<T\>](core/admit/type-aliases/Admitted.md): Bytes that passed every check in `admit` or `admitStream`. The brand exists only in the type system.
+- [Type Alias: Sink](core/admit/type-aliases/Sink.md): A write that accepts admitted bytes and rejects a raw `Uint8Array`.
 - [Class: AdaptateParseError](core/effect/classes/AdaptateParseError.md): Exported from @adaptate/core/effect.
 - [Class: AdaptateValidationError](core/effect/classes/AdaptateValidationError.md): Exported from @adaptate/core/effect.
 - [Function: createEffectStreamValidator()](core/effect/functions/createEffectStreamValidator.md): Exported from @adaptate/core/effect.

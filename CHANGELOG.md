@@ -6,6 +6,16 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+## 4.0.0 — Admitted bytes
+
+### Breaking
+- Sinks now require Admitted bytes. `Sink` from `@adaptate/core/admit` accepts `Admitted` and rejects a raw `Uint8Array`. `admit` and `admitStream` produce that brand only after every check passes, and they return the existing `Result` so the error branch has no `Admitted` value.
+
+### Added
+- `@adaptate/core/admit`: `admit`, `admitStream`, `Admitted`, and `Sink`. The brand is type-only. On success the ok value is the same `Uint8Array` the verifier returned, with no wrapper and no copy.
+- `@adaptate/accel` `admit` runs the existing size router and returns the same `Admitted` type. JavaScript stays the default under ~32 KiB and when an optional backend is missing.
+- Guide: [App layout](docs/layout.md) keeps organs, circulation, timescales, and demand-driven wake as recipes. [Migration 4.0](docs/migration-4.0.md) covers the sink change.
+
 ## 3.0.0 — 2026-11-26 — makeFeed hook, runtime verify, optional acceleration
 
 ### Added

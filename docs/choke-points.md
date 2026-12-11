@@ -37,6 +37,8 @@ import { parse } from "@adaptate/core/result";
 parse(schema, input).map(render).recover(showIssues);
 ```
 
+Bytes use the same track. [`admit`](verification.md) runs the in-memory checks and returns a `Result`. The ok value is `Admitted`; a `Sink` rejects a raw `Uint8Array`. `parse` and `parseStream` stay the place untrusted JSON becomes a `Result`. `admit` does not parse, and it does not open a second success type beside that track.
+
 The file below is typechecked and run by the site tests.
 
 <!-- snippet: usages/choke-points.ts -->

@@ -42,6 +42,7 @@ describe("docs", () => {
     expect(routeForDoc("docs/zod.md")).toBe("/docs/zod/");
     expect(routeForDoc("docs/migration-2.4.md")).toBe("/docs/migration-2-4/");
     expect(routeForDoc("docs/migration-3.0.md")).toBe("/docs/migration-3-0/");
+    expect(routeForDoc("docs/migration-4.0.md")).toBe("/docs/migration-4-0/");
     expect(rewriteHref("migration-2.4.md#peers", "docs/index.md")).toBe("/docs/migration-2-4/#peers");
     expect(routeForDoc("docs/api/core/index.md")).toBe("/docs/api/core/");
     expect(routeForDoc("docs/api/core/stream/functions/createFrameThrottle.md")).toBe(
@@ -139,7 +140,7 @@ describe("docs", () => {
   });
 
   it("keeps SI wording and omits banned words in the new v3 guides", () => {
-    for (let name of ["v3.md", "accel.md", "verification.md", "index.md", "streaming.md", "migration-3.0.md", "subpaths.md", "optional-peers.md", "proof.md"]) {
+    for (let name of ["v3.md", "accel.md", "verification.md", "layout.md", "index.md", "streaming.md", "migration-3.0.md", "migration-4.0.md", "subpaths.md", "optional-peers.md", "proof.md"]) {
       let markdown = readFileSync(new URL(`docs/${name}`, repositoryRoot), "utf8");
       expect(markdown, name).not.toMatch(/\b(demo|gate)\b/i);
       expect(markdown, name).not.toMatch(/(?<![A-Za-z])AI(?![A-Za-z])/);

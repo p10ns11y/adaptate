@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
+
+import type { Admitted, Sink } from "@adaptate/core/admit";
+import { isResult } from "@adaptate/core/result";
 
 import {
+  admit,
   GPU_THRESHOLD_BYTES,
   MAX_DEPTH,
   SMALL_THRESHOLD_BYTES,
@@ -620,5 +624,47 @@ describe("capability probe and routing", () => {
     expect(missingMethod[0]).toMatchObject({ ok: true });
     const unprobed = await verifyBatch([{ payload: small, manifest: { sha256: smallHash } }]);
     expect(unprobed[0]).toMatchObject({ ok: true, sha256: smallHash });
+  });
+});
+
+describe("admit", () => {
+  it("keeps JavaScript as the default and returns the same Admitted bytes", async () => {
+    let payload = textBytes("admit-router");
+    let digest = digestOf(payload);
+    let calls = 0;
+    let checked = await admit(payload, { sha256: digest }, { filename: "payload.bin" }, {
+      capabilities: nativeCaps,
+      loadBackend: async () => {
+        calls += 1;
+        throw new Error("small inputs stay in JavaScript");
+      },
+    });
+    expect(calls).toBe(0);
+    expect(routeByteLength(payload.byteLength, { capabilities: nativeCaps, workload: "verify" })).toBe("js");
+    expect(isResult(checked)).toBe(true);
+    expect(checked.ok).toBe(true);
+    if (!checked.ok) return;
+    expect(checked.value).toBe(payload);
+    expectTypeOf(checked.value).toEqualTypeOf<Admitted>();
+    let stored: Admitted | undefined;
+    let sink: Sink = async (bytes) => {
+      stored = bytes;
+    };
+    await sink(checked.value);
+    expect(stored).toBe(payload);
+    let raw: Uint8Array = payload;
+    // @ts-expect-error a sink accepts Admitted bytes, not a raw Uint8Array
+    let rejected: Parameters<Sink>[0] = raw;
+    void rejected;
+  });
+
+  it("returns the accel failure and no Admitted value when the hash is wrong", async () => {
+    let payload = textBytes("admit-router");
+    let failed = await admit(payload, { sha256: "00".repeat(32) });
+    expect(failed.ok).toBe(false);
+    if (failed.ok) return;
+    expect(failed.error.reason).toBe("hash-mismatch");
+    // @ts-expect-error the error branch carries no Admitted value
+    void failed.value;
   });
 });

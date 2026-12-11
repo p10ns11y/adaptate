@@ -21,6 +21,8 @@ What each file under `docs/` is for. The public guide list is [docs/index.md](do
 - `zod.md`: Config per view and the Standard Schema interface
 - `effect.md`: the same checks in an Effect pipeline
 - `choke-points.md`: parse to an ok or error track, then map, flatMap, or recover
+- `layout.md`: organs, circulation, timescales, and demand-driven wake as recipes
+- `migration-4.0.md`: sinks require Admitted bytes
 - `typescript.md`: shipped types, checked on TypeScript 7 and 6
 - `subpaths.md`: published entry points and their peers
 - `optional-peers.md`: effect, js-yaml, and the ref parser load only when imported
