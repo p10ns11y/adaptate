@@ -34,13 +34,13 @@ pnpm --filter @adaptate/native run build:native
 
 `build:wasm` runs `cargo build --manifest-path ../../crates/adaptate-accel/Cargo.toml --target wasm32-unknown-unknown --release` and copies `target/wasm32-unknown-unknown/release/adaptate_accel.wasm` to `packages/wasm/adaptate_accel.wasm`. It stops with a clear message when `cargo` is missing or the `wasm32-unknown-unknown` target is not installed (`rustup target add wasm32-unknown-unknown`).
 
-`build:native` runs `cargo build --manifest-path ../../crates/adaptate-accel/Cargo.toml --release --features native` and copies the host cdylib to `packages/native/adaptate-accel.node` (`libadaptate_accel.dylib` on macOS, `libadaptate_accel.so` on Linux, `adaptate_accel.dll` on Windows). Pass `--gpu` to compile with `--features native,gpu`:
+`build:native` runs `cargo build --manifest-path ../../crates/adaptate-accel/Cargo.toml --release --features native` and copies the host cdylib to `packages/native-<os>-<arch>[-<abi>]/adaptate-accel.node` (`libadaptate_accel.dylib` on macOS, `libadaptate_accel.so` on Linux, `adaptate_accel.dll` on Windows). Pass `--platform linux-x64-gnu` to choose the package directory. Pass `--gpu` to compile with `--features native,gpu`:
 
 ```text
 pnpm --filter @adaptate/native run build:native -- --gpu
 ```
 
-The package `build` scripts stay `vite build && tsc -p tsconfig.build.json`, so a Node build does not need Rust. Both copied artifacts are gitignored.
+The package `build` scripts stay `vite build && tsc -p tsconfig.build.json`, so a Node build does not need Rust. The copied artifacts are gitignored. `@adaptate/native` loads the optional package that matches the host.
 
 WASM C ABI with `wasm32-simd128`, when you call cargo yourself:
 

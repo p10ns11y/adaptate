@@ -4,7 +4,7 @@ use crate::gpu::sha256_batch_accelerated;
 use crate::sha256::{sha256_bytes, sha256_hex};
 use crate::{GPU_THRESHOLD_BYTES, SMALL_THRESHOLD_BYTES};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct VerifyManifest {
     pub sha256: String,
     pub min_bytes: Option<u64>,
@@ -12,19 +12,6 @@ pub struct VerifyManifest {
     pub exact_bytes: Option<u64>,
     pub mime: Option<String>,
     pub filename: Option<String>,
-}
-
-impl Default for VerifyManifest {
-    fn default() -> Self {
-        Self {
-            sha256: String::new(),
-            min_bytes: None,
-            max_bytes: None,
-            exact_bytes: None,
-            mime: None,
-            filename: None,
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

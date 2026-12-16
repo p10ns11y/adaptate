@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Compile the native release and copy the host cdylib beside @adaptate/native.
-// The package "build" script stays on Vite and tsc, so a Node install does not need Rust.
+// Compile the native release and copy the host cdylib into the matching
+// @adaptate/native-<os>-<arch>[-<abi>] package. The package "build" script stays
+// on Vite and tsc, so a Node install does not need Rust.
 
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, statSync } from 'node:fs';
-import { platform } from 'node:os';
+import { copyFileSync, existsSync, readFileSync, statSync } from 'node:fs';
+import { arch, platform } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,13 +15,10 @@ const manifestArgument = '../../crates/adaptate-accel/Cargo.toml';
 const manifestPath = resolve(packageDirectory, manifestArgument);
 
 const scriptArguments = process.argv.slice(2).filter((argument) => argument !== '--');
-const useGpu = scriptArguments.includes('--gpu');
-const unknownArguments = scriptArguments.filter((argument) => argument !== '--gpu');
-if (unknownArguments.length > 0) {
-  fail(
-    `Unknown argument: ${unknownArguments.join(' ')}. Supported flag: --gpu`,
-  );
-}
+const parsedArguments = parseScriptArguments(scriptArguments);
+const useGpu = parsedArguments.useGpu;
+const platformId = parsedArguments.platformId ?? detectHostPlatformId();
+const destinationPath = platformBinaryPath(platformId);
 
 assertCargoAvailable('build:native');
 assertManifestExists();
@@ -38,8 +36,71 @@ runCargo(cargoArguments, 'build:native');
 
 const libraryName = nativeLibraryName(platform());
 const artifactPath = join(targetRoot(), 'release', libraryName);
-const destinationPath = join(packageDirectory, 'adaptate-accel.node');
 copyReleaseArtifact(artifactPath, destinationPath, 'build:native');
+
+function parseScriptArguments(argv) {
+  let useGpu = false;
+  let platformId = '';
+  const unknownArguments = [];
+  for (let index = 0; index < argv.length; index += 1) {
+    const argument = argv[index];
+    if (argument === '--gpu') {
+      useGpu = true;
+      continue;
+    }
+    if (argument === '--platform') {
+      const value = argv[index + 1];
+      if (typeof value !== 'string' || value.length === 0 || value.startsWith('--')) {
+        fail('--platform requires a platform id such as linux-x64-gnu.');
+      }
+      platformId = value;
+      index += 1;
+      continue;
+    }
+    if (argument.startsWith('--platform=')) {
+      platformId = argument.slice('--platform='.length);
+      if (platformId.length === 0) fail('--platform requires a platform id such as linux-x64-gnu.');
+      continue;
+    }
+    unknownArguments.push(argument);
+  }
+  if (unknownArguments.length > 0) {
+    fail(`Unknown argument: ${unknownArguments.join(' ')}. Supported flags: --gpu, --platform <id>`);
+  }
+  return { useGpu, platformId: platformId.length > 0 ? platformId : null };
+}
+
+function detectHostPlatformId() {
+  const hostPlatform = platform();
+  const hostArch = arch();
+  if (hostPlatform === 'linux') return `linux-${hostArch}-${detectLinuxAbi()}`;
+  if (hostPlatform === 'win32') return `win32-${hostArch}-msvc`;
+  return `${hostPlatform}-${hostArch}`;
+}
+
+function detectLinuxAbi() {
+  let loaderText = '';
+  try {
+    loaderText = readFileSync('/usr/bin/ldd', 'utf8');
+  } catch {
+    loaderText = '';
+  }
+  if (loaderText.includes('musl')) return 'musl';
+  return 'gnu';
+}
+
+function platformBinaryPath(hostId) {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(hostId)) {
+    fail(`Invalid platform id "${hostId}".`);
+  }
+  const destinationDirectory = resolve(packageDirectory, '..', `native-${hostId}`);
+  if (!existsSync(join(destinationDirectory, 'package.json'))) {
+    fail(
+      `No platform package for ${hostId}.\nExpected ${destinationDirectory}/package.json`,
+    );
+  }
+  return join(destinationDirectory, 'adaptate-accel.node');
+}
 
 function nativeLibraryName(hostPlatform) {
   switch (hostPlatform) {

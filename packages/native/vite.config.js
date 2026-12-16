@@ -11,7 +11,7 @@ export default defineConfig({
       fileName: (format, entryName) => `${entryName}.${format}.js`,
     },
     rollupOptions: {
-      external: ["node:fs", "node:module", "node:path", "node:url"],
+      external: ["node:fs", "node:module", "node:os", "node:path", "node:url"],
     },
   },
 });

@@ -112,13 +112,12 @@ impl StreamScanner {
     }
 
     fn snapshot(&self) -> ScanSnapshot {
+        let pending = self.values.is_empty()
+            || (self.consumed < self.text.len()
+                && skip_whitespace(&self.text, self.consumed) < self.text.len());
         let status = if self.error.is_some() {
             ScanStatus::Error
-        } else if self.values.is_empty() {
-            ScanStatus::Pending
-        } else if self.consumed < self.text.len()
-            && skip_whitespace(&self.text, self.consumed) < self.text.len()
-        {
+        } else if pending {
             ScanStatus::Pending
         } else {
             ScanStatus::Ready

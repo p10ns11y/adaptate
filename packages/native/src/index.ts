@@ -1,5 +1,6 @@
 import {
   isAvailable,
+  isAvailableForHost,
   isGpuAvailable,
   loadNativeAddon,
   nativeBinaryPath,
@@ -9,7 +10,7 @@ import {
 } from "./load.js";
 import { parseScanText, parseVerifyListText, parseVerifyText, type ScanSnapshot, type VerifyResult } from "./parse.js";
 
-export { isAvailable, isGpuAvailable, nativeBinaryPath };
+export { isAvailable, isAvailableForHost, isGpuAvailable, nativeBinaryPath };
 export type { NativeLoader, NativeStatus, NativeUnavailable };
 export type { ScanSnapshot, VerifyResult } from "./parse.js";
 

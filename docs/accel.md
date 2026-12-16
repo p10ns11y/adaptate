@@ -30,7 +30,7 @@ Skip this for ordinary JS objects, buffers under ~32 KiB, and ~3 µs streaming c
 | Path | Package | When it is considered |
 | --- | --- | --- |
 | JavaScript | `@adaptate/core` / the JS fallback in `@adaptate/accel` | Default. JS objects, buffers under ~32 KiB, and any runtime that has no optional backend. |
-| Native | `@adaptate/native` | Node-API (CPU SIMD, worker threads) for large buffers on Node. |
+| Native | `@adaptate/native` | Node-API (CPU SIMD, worker threads) for large buffers on Node. The loader selects `@adaptate/native-<os>-<arch>[-<abi>]`. |
 | WASM | `@adaptate/wasm` | A portable C ABI module (`wasm32-simd128`) for browsers or hosts that can instantiate `/adaptate_accel.wasm`. Import `@adaptate/wasm/runtime` in a browser so `node:fs` never enters the bundle. |
 | GPU | `@adaptate/native` (`gpu` feature) | Only for hash or batch work at or above 4 MiB, and only when a hardware GPU is present. A software renderer is ignored. |
 
@@ -52,7 +52,7 @@ let checked = await admit(bytes, { sha256: expectedDigest });
 if (checked.ok) await sink(checked.value);
 ```
 
-`verifyInMemory` probes `@adaptate/native` and `@adaptate/wasm` when they are installed, then falls back to JavaScript. A browser can ship `@adaptate/wasm` without the Node-API package. A Node service can use `@adaptate/native` and skip WASM.
+`verifyInMemory` probes `@adaptate/native` and `@adaptate/wasm` when they are installed, then falls back to JavaScript. `@adaptate/native` loads the optional platform package for the host and stays unavailable when that package is absent. A browser can ship `@adaptate/wasm` without the Node-API package. A Node service can use `@adaptate/native` and skip WASM.
 
 ## Measured numbers
 

@@ -1,0 +1,39 @@
+{
+  "packages": [
+    {
+      "artifact": "adaptate-wasm",
+      "directory": "packages/wasm",
+      "binary": "adaptate_accel.wasm"
+    },
+    {
+      "artifact": "adaptate-native-linux-x64-gnu",
+      "directory": "packages/native-linux-x64-gnu",
+      "binary": "adaptate-accel.node",
+      "id": "linux-x64-gnu"
+    },
+    {
+      "artifact": "adaptate-native-linux-arm64-gnu",
+      "directory": "packages/native-linux-arm64-gnu",
+      "binary": "adaptate-accel.node",
+      "id": "linux-arm64-gnu"
+    },
+    {
+      "artifact": "adaptate-native-darwin-x64",
+      "directory": "packages/native-darwin-x64",
+      "binary": "adaptate-accel.node",
+      "id": "darwin-x64"
+    },
+    {
+      "artifact": "adaptate-native-darwin-arm64",
+      "directory": "packages/native-darwin-arm64",
+      "binary": "adaptate-accel.node",
+      "id": "darwin-arm64"
+    },
+    {
+      "artifact": "adaptate-native-win32-x64-msvc",
+      "directory": "packages/native-win32-x64-msvc",
+      "binary": "adaptate-accel.node",
+      "id": "win32-x64-msvc"
+    }
+  ]
+}

@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+- CI builds `adaptate_accel.wasm` and the per-platform `@adaptate/native-*` Node-API binaries, and the npm packs include those files. `@adaptate/accel` still falls back to JavaScript when the optional packages are absent.
+
 ## 4.0.0 — Admitted bytes
 
 ### Breaking
