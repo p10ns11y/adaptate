@@ -8,7 +8,13 @@ import { fileURLToPath } from "node:url";
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 export const repositoryRoot = resolve(scriptDirectory, "..");
-const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
+function runNpm(args, cwd) {
+  return spawnSync("npm", args, {
+    cwd,
+    encoding: "utf8",
+    shell: process.platform === "win32",
+  });
+}
 
 const dependencyFields = ["dependencies", "optionalDependencies", "peerDependencies"];
 
@@ -45,10 +51,7 @@ export function packWorkspacePackage(packageName, destinationDirectory) {
   }
   rewriteWorkspaceVersions(manifest);
   writeFileSync(join(stagingDirectory, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-  const packed = spawnSync(npmCommand, ["pack", "--pack-destination", destinationDirectory], {
-    cwd: stagingDirectory,
-    encoding: "utf8",
-  });
+  const packed = runNpm(["pack", "--pack-destination", destinationDirectory], stagingDirectory);
   rmSync(stagingDirectory, { recursive: true, force: true });
   if (packed.status !== 0) {
     throw new Error(
@@ -76,10 +79,7 @@ export function installTarballs(projectDirectory, packages) {
     join(projectDirectory, "package.json"),
     `${JSON.stringify({ name: "adaptate-proof-consumer", private: true, type: "module", dependencies }, null, 2)}\n`,
   );
-  const installed = spawnSync(npmCommand, ["install", "--ignore-scripts", "--no-audit", "--no-fund"], {
-    cwd: projectDirectory,
-    encoding: "utf8",
-  });
+  const installed = runNpm(["install", "--ignore-scripts", "--no-audit", "--no-fund"], projectDirectory);
   if (installed.status !== 0) {
     throw new Error(
       `npm install failed: ${installed.error?.message ?? `status ${installed.status}`}\n${installed.stdout ?? ""}\n${installed.stderr ?? ""}`,
