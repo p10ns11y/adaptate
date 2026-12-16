@@ -29,25 +29,39 @@ jobs:
       - name: Check if version changed since last release tag
         id: check
         run: |
-          # Get the latest tag. If no tags exist, allow publishing.
-          LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
-
-          if [ -z "$LATEST_TAG" ]; then
-            echo "No previous tags found. Allowing first publish."
-            echo "should_publish=true" >> $GITHUB_OUTPUT
-            exit 0
+          set +e
+          scripts/registry-publish.sh plan
+          plan_status=$?
+          set -euo pipefail
+          if [ "$plan_status" -ne 0 ] && [ "$plan_status" -ne 10 ]; then
+            echo "Registry check failed."
+            exit "$plan_status"
           fi
 
-          # Get version from the last tag
-          TAG_VERSION=$(git show $LATEST_TAG:package.json | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>console.log(JSON.parse(d).version))")
-          CURRENT_VERSION=$(node -e "console.log(require('./package.json').version)")
-
-          if [ "$CURRENT_VERSION" != "$TAG_VERSION" ]; then
-            echo "Version changed from $TAG_VERSION to $CURRENT_VERSION. Publishing allowed."
-            echo "should_publish=true" >> $GITHUB_OUTPUT
+          # A moved monorepo version still publishes so the git tag can be created
+          # after a partial run. A repeat dispatch also publishes when a package
+          # version in the release set is not on npm yet.
+          latest_tag=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+          version_moved=false
+          if [ -z "$latest_tag" ]; then
+            echo "No previous tags found."
+            version_moved=true
           else
-            echo "Version has not changed since last tag ($TAG_VERSION). Skipping publish."
-            echo "should_publish=false" >> $GITHUB_OUTPUT
+            tag_version=$(git show "$latest_tag:package.json" | node -e "let data='';process.stdin.on('data',chunk=>data+=chunk);process.stdin.on('end',()=>process.stdout.write(JSON.parse(data).version))")
+            current_version=$(node -e "process.stdout.write(require('./package.json').version)")
+            if [ "$current_version" != "$tag_version" ]; then
+              echo "Version changed from $tag_version to $current_version."
+              version_moved=true
+            else
+              echo "Version matches the latest tag ($tag_version)."
+            fi
+          fi
+
+          if [ "$version_moved" = true ] || [ "$plan_status" -eq 0 ]; then
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Every package version in the release set is already on the registry, and the monorepo version matches the latest tag. Skipping publish."
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
           fi
 
   publish:
