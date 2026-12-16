@@ -62,4 +62,4 @@ dedupe-peer-dependents: true
 shamefully-hoist: false
 public-hoist-pattern: []
 allowBuilds:
-  esbuild: set this to true or false
+  esbuild: false
