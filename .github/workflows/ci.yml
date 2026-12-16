@@ -274,7 +274,7 @@ jobs:
   build-native:
     name: native ${{ matrix.id }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
     strategy:
@@ -305,6 +305,7 @@ jobs:
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # stable
         with:
           toolchain: stable
+          targets: wasm32-unknown-unknown
           components: ${{ matrix.clippy && 'clippy' || '' }}
 
       - name: Setup Node.js
@@ -313,12 +314,40 @@ jobs:
           node-version: "24"
           package-manager-cache: false
 
+      - name: Install dependencies
+        shell: bash
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.1.1 --activate
+          pnpm install --frozen-lockfile --ignore-scripts
+
       - name: Clippy
         if: matrix.clippy
         run: cargo clippy --manifest-path crates/adaptate-accel/Cargo.toml --all-targets --features native -- -D warnings
 
       - name: Build native
         run: node packages/native/scripts/build-native.mjs --platform ${{ matrix.id }}
+
+      - name: Build wasm
+        run: node packages/wasm/scripts/build-wasm.mjs
+
+      - name: Build JavaScript packages
+        shell: bash
+        run: |
+          pnpm --filter @adaptate/core run build
+          pnpm --filter @adaptate/accel --filter @adaptate/native --filter @adaptate/wasm run build
+
+      - name: Prove native addon calls
+        run: node scripts/prove-native-load.mjs packages/native-${{ matrix.id }}/adaptate-accel.node
+
+      - name: Prove host package selection and fallback
+        run: node scripts/prove-native-install.mjs --platform ${{ matrix.id }}
+
+      - name: Prove packed tarball install
+        run: node scripts/prove-native-tarballs.mjs --platform ${{ matrix.id }}
+
+      - name: Prove native matches wasm
+        run: node scripts/prove-native-wasm.mjs --platform ${{ matrix.id }}
 
       - name: Upload native binary
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

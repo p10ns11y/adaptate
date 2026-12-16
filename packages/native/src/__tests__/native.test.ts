@@ -4,7 +4,16 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { createStreamParser, hashPayload, isAvailable, isGpuAvailable, nativeBinaryPath, verifyBatch, verifyPayload } from "../index.ts";
+import {
+  createStreamParser,
+  hashPayload,
+  isAvailable,
+  isAvailableForHost,
+  isGpuAvailable,
+  nativeBinaryPath,
+  verifyBatch,
+  verifyPayload,
+} from "../index.ts";
 import {
   currentHost,
   glibcVersionFrom,
@@ -52,6 +61,9 @@ describe("native availability", () => {
   it("stays unavailable until a host binary can be loaded", () => {
     expect(isAvailable()).toBe(false);
     expect(isAvailable(null)).toBe(false);
+    expect(isAvailableForHost("freebsd", "x64", null)).toBe(false);
+    expect(isAvailableForHost("linux", "x64", "musl")).toBe(false);
+    expect(isAvailableForHost(platform(), arch(), platform() === "linux" ? "gnu" : null)).toBe(isAvailable());
     expect(isGpuAvailable()).toBe(false);
     expect(fileAvailable(join(tmpdir(), "missing-adaptate-accel.node"))).toBe(false);
     expect(nativeBinaryPath().endsWith("adaptate-accel.node")).toBe(true);

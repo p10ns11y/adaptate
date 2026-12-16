@@ -126,6 +126,14 @@ export function isAvailable(binaryPath?: string | null): boolean {
   return existsSync(resolvedPath);
 }
 
+export function isAvailableForHost(
+  hostPlatform: string,
+  hostArch: string,
+  libc: "gnu" | "musl" | "unknown" | null,
+): boolean {
+  return isAvailable(hostBinaryPath({ platform: hostPlatform, arch: hostArch, libc }));
+}
+
 export function loadNativeAddon(
   binaryPath = nativeBinaryPath(),
   loader: NativeLoader = defaultNativeLoader,
