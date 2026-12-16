@@ -45,7 +45,7 @@ Optional Advanced packages are not core subpaths and are not pulled in by `@adap
 | --- | --- |
 | `@adaptate/accel` | Probe and size-route large-buffer or batched in-memory work |
 | `@adaptate/wasm` | Portable C ABI WASM. Browsers should import `@adaptate/wasm/runtime` so `node:fs` does not enter the bundle. |
-| `@adaptate/native` | Node-API bindings, including an optional hardware GPU path above 4 MiB |
+| `@adaptate/native` | Node-API bindings, including an optional hardware GPU path above 4 MiB. Loads `@adaptate/native-<os>-<arch>[-<abi>]`. |
 
 `@adaptate/utils` has no required runtime dependencies. Its peers are in [Optional peers](optional-peers.md). Published paths:
 

@@ -1,10 +1,31 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { arch, platform, tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { createStreamParser, hashPayload, isAvailable, isGpuAvailable, nativeBinaryPath, verifyBatch, verifyPayload } from "../index.ts";
-import { isAvailable as fileAvailable, isGpuAvailable as gpuFlag, isNativeAddon, loadNativeAddon, type NativeAddon } from "../load.ts";
+import {
+  currentHost,
+  glibcVersionFrom,
+  hostBinaryPath,
+  isAvailable as fileAvailable,
+  isGpuAvailable as gpuFlag,
+  isNativeAddon,
+  loadNativeAddon,
+  locateInstalledPackage,
+  readLoaderText,
+  readProcessReport,
+  resolveHostBinary,
+  type NativeAddon,
+} from "../load.ts";
+import {
+  hostPlatformId,
+  libcForPlatform,
+  linuxLibc,
+  nativePlatforms,
+  platformForHost,
+} from "../platforms.ts";
 import { parseScanText, parseVerifyListText, parseVerifyText, parseVerifyValue } from "../parse.ts";
 
 const HASH = "ab".repeat(32);
@@ -30,6 +51,7 @@ function addon(overrides: Partial<NativeAddon> = {}): NativeAddon {
 describe("native availability", () => {
   it("stays unavailable until a host binary can be loaded", () => {
     expect(isAvailable()).toBe(false);
+    expect(isAvailable(null)).toBe(false);
     expect(isGpuAvailable()).toBe(false);
     expect(fileAvailable(join(tmpdir(), "missing-adaptate-accel.node"))).toBe(false);
     expect(nativeBinaryPath().endsWith("adaptate-accel.node")).toBe(true);
@@ -83,6 +105,104 @@ describe("native availability", () => {
       expect(isNativeAddon(broken)).toBe(false);
     }
     expect(isNativeAddon(null)).toBe(false);
+    expect(fileAvailable(binaryPath)).toBe(true);
+  });
+});
+
+describe("platform package resolution", () => {
+  it("names the host package and errors when none fits", () => {
+    expect(linuxLibc("2.39", "musl")).toBe("gnu");
+    expect(linuxLibc("", null)).toBe("unknown");
+    expect(linuxLibc(null, "musl loader")).toBe("musl");
+    expect(linuxLibc(null, "gnu loader")).toBe("unknown");
+    expect(linuxLibc(null, null)).toBe("unknown");
+    expect(libcForPlatform("darwin", "2.39", "musl")).toBeNull();
+    expect(libcForPlatform("linux", "2.39", null)).toBe("gnu");
+    expect(hostPlatformId("linux", "x64", null)).toBe("linux-x64-unknown");
+    expect(hostPlatformId("linux", "arm64", "gnu")).toBe("linux-arm64-gnu");
+    expect(hostPlatformId("win32", "x64", null)).toBe("win32-x64-msvc");
+    expect(hostPlatformId("darwin", "arm64", null)).toBe("darwin-arm64");
+    expect(hostPlatformId("freebsd", "x64", null)).toBe("freebsd-x64");
+    expect(platformForHost("linux-x64-gnu")?.packageName).toBe("@adaptate/native-linux-x64-gnu");
+    expect(platformForHost("win32-x64-msvc")?.packageName).toBe("@adaptate/native-win32-x64-msvc");
+    expect(platformForHost("linux-x64-musl")).toBeNull();
+
+    const freebsd = { platform: "freebsd", arch: "x64", libc: null } as const;
+    expect(() => resolveHostBinary(freebsd)).toThrow(
+      /@adaptate\/native has no prebuilt binary for freebsd-x64/,
+    );
+    const linuxGnu = { platform: "linux", arch: "x64", libc: "gnu" } as const;
+    expect(() => resolveHostBinary(linuxGnu, () => null)).toThrow(
+      /The optional package @adaptate\/native-linux-x64-gnu is not installed/,
+    );
+    expect(hostBinaryPath(freebsd)).toBeNull();
+    const directory = mkdtempSync(join(tmpdir(), "adaptate-platform-"));
+    expect(resolveHostBinary(linuxGnu, () => directory)).toBe(join(directory, "adaptate-accel.node"));
+    expect(hostBinaryPath(linuxGnu, () => directory)).toBe(join(directory, "adaptate-accel.node"));
+
+    expect(glibcVersionFrom(null)).toBeNull();
+    expect(glibcVersionFrom({})).toBeNull();
+    expect(glibcVersionFrom({ header: null })).toBeNull();
+    expect(glibcVersionFrom({ header: {} })).toBeNull();
+    expect(glibcVersionFrom({ header: { glibcVersionRuntime: 1 } })).toBeNull();
+    expect(glibcVersionFrom({ header: { glibcVersionRuntime: "" } })).toBeNull();
+    expect(glibcVersionFrom({ header: { glibcVersionRuntime: "2.39" } })).toBe("2.39");
+    expect(readProcessReport(null)).toBeNull();
+    expect(readProcessReport({})).toBeNull();
+    expect(readProcessReport({ getReport: "no" as unknown as () => unknown })).toBeNull();
+    expect(readProcessReport({ getReport: () => ({ header: { glibcVersionRuntime: "2.39" } }) })).toMatchObject({
+      header: { glibcVersionRuntime: "2.39" },
+    });
+    expect(readLoaderText(() => "musl")).toBe("musl");
+    expect(readLoaderText(() => {
+      throw new Error("absent");
+    })).toBeNull();
+
+    const host = currentHost();
+    expect(host.platform).toBe(platform());
+    expect(host.arch).toBe(arch());
+    if (host.platform === "linux") {
+      expect(["gnu", "musl", "unknown"]).toContain(host.libc);
+    } else {
+      expect(host.libc).toBeNull();
+    }
+    expect(locateInstalledPackage("@adaptate/native-not-published")).toBeNull();
+    const hostId = hostPlatformId(host.platform, host.arch, host.libc);
+    const hostPackage = platformForHost(hostId);
+    expect(hostPackage).not.toBeNull();
+    if (!hostPackage) return;
+    const installed = locateInstalledPackage(hostPackage.packageName);
+    expect(installed?.endsWith(`native-${hostPackage.id}`)).toBe(true);
+
+    const repositoryRoot = dirname(dirname(dirname(dirname(dirname(fileURLToPath(import.meta.url))))));
+    const catalog = JSON.parse(readFileSync(join(repositoryRoot, "scripts/accel-packages.json"), "utf8")) as {
+      packages: { artifact: string; directory: string; binary: string; id?: string }[];
+    };
+    const nativeEntries = catalog.packages.filter((entry) => entry.id !== undefined);
+    expect(nativeEntries.map((entry) => entry.id)).toEqual(nativePlatforms.map((entry) => entry.id));
+    for (const entry of nativePlatforms) {
+      const packed = nativeEntries.find((item) => item.id === entry.id);
+      expect(packed).toMatchObject({
+        artifact: `adaptate-native-${entry.id}`,
+        directory: `packages/native-${entry.id}`,
+        binary: "adaptate-accel.node",
+      });
+      const manifest = JSON.parse(
+        readFileSync(join(repositoryRoot, "packages", `native-${entry.id}`, "package.json"), "utf8"),
+      ) as { name: string; os: string[]; cpu: string[]; libc?: string[]; files: string[]; main: string };
+      expect(manifest.name).toBe(entry.packageName);
+      expect(manifest.os).toEqual([entry.os]);
+      expect(manifest.cpu).toEqual([entry.cpu]);
+      expect(manifest.libc).toEqual(entry.libc === undefined ? undefined : [entry.libc]);
+      expect(manifest.files).toEqual(["adaptate-accel.node"]);
+      expect(manifest.main).toBe("./adaptate-accel.node");
+    }
+    const wasmEntry = catalog.packages.find((entry) => entry.binary === "adaptate_accel.wasm");
+    expect(wasmEntry).toMatchObject({ artifact: "adaptate-wasm", directory: "packages/wasm" });
+    const wasmManifest = JSON.parse(readFileSync(join(repositoryRoot, "packages/wasm/package.json"), "utf8")) as {
+      files: string[];
+    };
+    expect(wasmManifest.files).toContain("adaptate_accel.wasm");
   });
 });
 

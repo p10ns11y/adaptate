@@ -12,7 +12,6 @@ dependencies = [
  "napi-derive",
  "pollster",
  "sha2",
- "unicode-segmentation",
  "wasm-bindgen",
  "wgpu",
 ]

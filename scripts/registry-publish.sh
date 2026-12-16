@@ -3,16 +3,11 @@
 # Delete this script, and the workflow steps that call it, to return to "publish the
 # whole set whenever the monorepo version moved".
 #
-# @adaptate/wasm and @adaptate/native are not in the set. Their loaders read
-# adaptate_accel.wasm and adaptate-accel.node from the package root. Those binaries
-# are gitignored, the package "build" script does not compile them, and "files"
-# would not ship them. The native addon is also one host binary with no
-# per-platform package. Publishing the wrappers would install a backend that
-# always reports itself missing.
-#
-# Optional backends, if they are added later, must be listed before @adaptate/accel.
-# Accel's manifest keeps an optional dependency only when that exact version is
-# already on the registry.
+# Platform packages publish before @adaptate/native, and @adaptate/wasm plus
+# @adaptate/native publish before @adaptate/accel. Accel's manifest keeps an
+# optional dependency only when that exact version is already on the registry.
+# The binaries are not in git. CI uploads them and the publish job downloads
+# them into these directories before pack.
 #
 # plan:     exit 0 if any version is missing, exit 10 if every version is present,
 #           exit 1 if npm view fails for any other reason.
@@ -28,6 +23,13 @@ cd "$repository_root"
 publish_directories=(
   packages/core
   packages/utils
+  packages/native-linux-x64-gnu
+  packages/native-linux-arm64-gnu
+  packages/native-darwin-x64
+  packages/native-darwin-arm64
+  packages/native-win32-x64-msvc
+  packages/wasm
+  packages/native
   packages/accel
   .
 )

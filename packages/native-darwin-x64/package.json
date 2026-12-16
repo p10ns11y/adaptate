@@ -1,0 +1,29 @@
+{
+  "name": "@adaptate/native-darwin-x64",
+  "version": "4.0.0",
+  "description": "Prebuilt Node-API binary for @adaptate/native on macOS x64",
+  "author": {
+    "name": "Peramanathan Sathyamoorthy",
+    "url": "https://github.com/p10ns11y/adaptate.git"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/p10ns11y/adaptate.git",
+    "directory": "packages/native-darwin-x64"
+  },
+  "bugs": {
+    "url": "https://github.com/p10ns11y/adaptate/issues"
+  },
+  "homepage": "https://github.com/p10ns11y/adaptate#readme",
+  "license": "MIT",
+  "main": "./adaptate-accel.node",
+  "os": ["darwin"],
+  "cpu": ["x64"],
+  "files": ["adaptate-accel.node"],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

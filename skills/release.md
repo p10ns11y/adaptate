@@ -39,7 +39,7 @@ Develop and install in this repo with **pnpm** only (`pnpm install`, `pnpm build
    git commit -m "chore: release vX.Y.Z"
    ```
 
-6. **Dispatch Release** (`.github/workflows/release.yml`). The workflow is manual. It does not run on push. `scripts/registry-publish.sh` asks npm whether each package version is already published and uploads only the missing ones, then creates `vX.Y.Z` when that tag is absent. The set is `adaptate`, `@adaptate/core`, `@adaptate/utils`, and `@adaptate/accel`. `@adaptate/wasm` and `@adaptate/native` stay out until a published tarball contains the binary their loader reads.
+6. **Dispatch Release** (`.github/workflows/release.yml`). The workflow is manual. It does not run on push. `scripts/registry-publish.sh` asks npm whether each package version is already published and uploads only the missing ones, then creates `vX.Y.Z` when that tag is absent. The set is `adaptate`, `@adaptate/core`, `@adaptate/utils`, `@adaptate/wasm`, `@adaptate/native`, the `@adaptate/native-<os>-<arch>[-<abi>]` packages, and `@adaptate/accel`. Publish downloads the wasm and native artifacts from the successful CI run for that commit and packs them.
 
    A package name that has never been on npm cannot be created by this workflow. Trusted publishing is configured on an existing package. Publish a placeholder version other than the version CI should ship, add the GitHub Actions publisher on that package, and let CI publish the real version.
 

@@ -5,6 +5,11 @@ packages:
   - packages/accel
   - packages/wasm
   - packages/native
+  - packages/native-linux-x64-gnu
+  - packages/native-linux-arm64-gnu
+  - packages/native-darwin-x64
+  - packages/native-darwin-arm64
+  - packages/native-win32-x64-msvc
   - bench/ab
   - tools/api-docs
   - examples/react-view
@@ -56,3 +61,5 @@ strict-peer-dependencies: true
 dedupe-peer-dependents: true
 shamefully-hoist: false
 public-hoist-pattern: []
+allowBuilds:
+  esbuild: set this to true or false

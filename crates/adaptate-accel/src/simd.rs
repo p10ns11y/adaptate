@@ -1,22 +1,17 @@
 /// Longest prefix of bytes that are ASCII (`0x00..=0x7F`).
 pub fn ascii_run_length(chunk: &[u8]) -> usize {
     #[cfg(target_arch = "x86_64")]
-    {
-        // SAFETY: every x86_64 CPU implements SSE2.
-        return unsafe { ascii_run_length_sse2(chunk) };
-    }
+    // SAFETY: every x86_64 CPU implements SSE2.
+    let length = unsafe { ascii_run_length_sse2(chunk) };
     #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-    {
-        // SAFETY: this target was compiled with `simd128`.
-        return unsafe { ascii_run_length_simd128(chunk) };
-    }
+    // SAFETY: this target was compiled with `simd128`.
+    let length = unsafe { ascii_run_length_simd128(chunk) };
     #[cfg(not(any(
         target_arch = "x86_64",
         all(target_arch = "wasm32", target_feature = "simd128")
     )))]
-    {
-        ascii_run_length_scalar(chunk)
-    }
+    let length = ascii_run_length_scalar(chunk);
+    length
 }
 
 pub fn ascii_run_length_scalar(chunk: &[u8]) -> usize {

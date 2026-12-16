@@ -146,3 +146,4 @@ dist
 # Optional acceleration binaries built locally (C ABI wasm / Node-API addon)
 packages/wasm/adaptate_accel.wasm
 packages/native/adaptate-accel.node
+packages/native-*/adaptate-accel.node

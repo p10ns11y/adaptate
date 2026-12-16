@@ -609,7 +609,11 @@ mod tests {
         let payload = b"synthetic-payload";
         let digest = sha256_hex(payload);
         let manifest = format!("{{\"sha256\":\"{digest}\"}}");
-        let encoded = verify_many_json(&[payload], &[manifest.clone()], &[String::new()]);
+        let encoded = verify_many_json(
+            &[payload],
+            std::slice::from_ref(&manifest),
+            &[String::new()],
+        );
         assert_eq!(
             encoded,
             format!(

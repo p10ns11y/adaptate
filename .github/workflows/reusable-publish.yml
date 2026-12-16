@@ -12,13 +12,18 @@ on:
         type: boolean
         default: false
         description: "Whether this was triggered manually (selects the protected release environment)"
+      accel_run_id:
+        required: true
+        type: string
+        description: "Successful CI run that uploaded adaptate-wasm and adaptate-native-* artifacts"
 
 # Default for jobs that omit `permissions`: checkout + npm publish (no repo writes).
 # Tagging runs in a follow-up job with `contents: write` only (GitHub has no per-step permissions).
-# Callers must grant at least contents: write on the job that `uses:` this workflow, or nested jobs cannot request write.
+# Callers must grant at least contents: write and actions: read on the job that `uses:` this workflow.
 permissions:
   contents: read
   id-token: write
+  actions: read
 
 jobs:
   publish:
@@ -27,12 +32,12 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@e8d4307400f9427dba7cb98e488d6ab85f1cec5f # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Setup Node.js
-        uses: actions/setup-node@363be39a57dfa5801e05c6e0c549d622a376cf15 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           package-manager-cache: false
@@ -44,7 +49,18 @@ jobs:
           pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Build
-        run: npx turbo run build --filter=@adaptate/core --filter=@adaptate/utils --filter=@adaptate/accel
+        run: npx turbo run build --filter=@adaptate/core --filter=@adaptate/utils --filter=@adaptate/accel --filter=@adaptate/wasm --filter=@adaptate/native
+
+      - name: Download acceleration binaries
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: adaptate-*
+          path: accel-artifacts
+          run-id: ${{ inputs.accel_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Place binaries into package directories
+        run: node scripts/place-accel-binaries.mjs accel-artifacts
 
       - name: Determine dist-tag for publishing
         id: tag
@@ -73,7 +89,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@e8d4307400f9427dba7cb98e488d6ab85f1cec5f # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 

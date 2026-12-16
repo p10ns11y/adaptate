@@ -1,0 +1,30 @@
+{
+  "name": "@adaptate/native-linux-x64-gnu",
+  "version": "4.0.0",
+  "description": "Prebuilt Node-API binary for @adaptate/native on linux x64 glibc",
+  "author": {
+    "name": "Peramanathan Sathyamoorthy",
+    "url": "https://github.com/p10ns11y/adaptate.git"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/p10ns11y/adaptate.git",
+    "directory": "packages/native-linux-x64-gnu"
+  },
+  "bugs": {
+    "url": "https://github.com/p10ns11y/adaptate/issues"
+  },
+  "homepage": "https://github.com/p10ns11y/adaptate#readme",
+  "license": "MIT",
+  "main": "./adaptate-accel.node",
+  "os": ["linux"],
+  "cpu": ["x64"],
+  "libc": ["glibc"],
+  "files": ["adaptate-accel.node"],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

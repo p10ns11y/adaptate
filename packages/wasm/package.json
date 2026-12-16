@@ -22,7 +22,8 @@
   "types": "./build/index.d.ts",
   "files": [
     "build",
-    "package.json"
+    "package.json",
+    "adaptate_accel.wasm"
   ],
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json",

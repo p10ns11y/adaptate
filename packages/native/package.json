@@ -24,6 +24,13 @@
     "build",
     "package.json"
   ],
+  "optionalDependencies": {
+    "@adaptate/native-linux-x64-gnu": "workspace:*",
+    "@adaptate/native-linux-arm64-gnu": "workspace:*",
+    "@adaptate/native-darwin-x64": "workspace:*",
+    "@adaptate/native-darwin-arm64": "workspace:*",
+    "@adaptate/native-win32-x64-msvc": "workspace:*"
+  },
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json",
     "build:native": "node ./scripts/build-native.mjs",

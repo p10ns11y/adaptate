@@ -205,6 +205,32 @@ importers:
       vite:
         specifier: 8.3.8
         version: 8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(terser@5.51.2)(yaml@2.9.1)
+    optionalDependencies:
+      '@adaptate/native-darwin-arm64':
+        specifier: workspace:*
+        version: link:../native-darwin-arm64
+      '@adaptate/native-darwin-x64':
+        specifier: workspace:*
+        version: link:../native-darwin-x64
+      '@adaptate/native-linux-arm64-gnu':
+        specifier: workspace:*
+        version: link:../native-linux-arm64-gnu
+      '@adaptate/native-linux-x64-gnu':
+        specifier: workspace:*
+        version: link:../native-linux-x64-gnu
+      '@adaptate/native-win32-x64-msvc':
+        specifier: workspace:*
+        version: link:../native-win32-x64-msvc
+
+  packages/native-darwin-arm64: {}
+
+  packages/native-darwin-x64: {}
+
+  packages/native-linux-arm64-gnu: {}
+
+  packages/native-linux-x64-gnu: {}
+
+  packages/native-win32-x64-msvc: {}
 
   packages/utils:
     devDependencies:
