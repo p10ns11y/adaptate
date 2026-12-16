@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 export const repositoryRoot = resolve(scriptDirectory, "..");
+const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
 
 const dependencyFields = ["dependencies", "optionalDependencies", "peerDependencies"];
 
@@ -44,13 +45,15 @@ export function packWorkspacePackage(packageName, destinationDirectory) {
   }
   rewriteWorkspaceVersions(manifest);
   writeFileSync(join(stagingDirectory, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-  const packed = spawnSync("npm", ["pack", "--pack-destination", destinationDirectory], {
+  const packed = spawnSync(npmCommand, ["pack", "--pack-destination", destinationDirectory], {
     cwd: stagingDirectory,
     encoding: "utf8",
   });
   rmSync(stagingDirectory, { recursive: true, force: true });
   if (packed.status !== 0) {
-    throw new Error(`npm pack failed for ${packageName}\n${packed.stdout ?? ""}\n${packed.stderr ?? ""}`);
+    throw new Error(
+      `npm pack failed for ${packageName}: ${packed.error?.message ?? `status ${packed.status}`}\n${packed.stdout ?? ""}\n${packed.stderr ?? ""}`,
+    );
   }
   const filename = (packed.stdout ?? "")
     .split("\n")
@@ -73,12 +76,14 @@ export function installTarballs(projectDirectory, packages) {
     join(projectDirectory, "package.json"),
     `${JSON.stringify({ name: "adaptate-proof-consumer", private: true, type: "module", dependencies }, null, 2)}\n`,
   );
-  const installed = spawnSync("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund"], {
+  const installed = spawnSync(npmCommand, ["install", "--ignore-scripts", "--no-audit", "--no-fund"], {
     cwd: projectDirectory,
     encoding: "utf8",
   });
   if (installed.status !== 0) {
-    throw new Error(`npm install failed\n${installed.stdout ?? ""}\n${installed.stderr ?? ""}`);
+    throw new Error(
+      `npm install failed: ${installed.error?.message ?? `status ${installed.status}`}\n${installed.stdout ?? ""}\n${installed.stderr ?? ""}`,
+    );
   }
 }
 
