@@ -1,0 +1,109 @@
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.1.1 --activate
+          pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Build packages
+        run: |
+          pnpm --filter @adaptate/utils build
+          pnpm --filter @adaptate/core build
+
+      - name: Site
+        timeout-minutes: 20
+        run: |
+          pnpm --filter adaptate-site exec playwright install --with-deps chromium
+          pnpm --filter adaptate-site snippets:check
+          pnpm --filter adaptate-site build
+          pnpm --filter adaptate-site test
+          pnpm --filter adaptate-site budget
+          pnpm --filter adaptate-site seo-check
+          pnpm --filter adaptate-site link-check
+          pnpm --filter adaptate-site a11y
+
+      - name: Assemble prebuilt output
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/prebuilt-routing" @vercel/routing-utils@6.6.4
+          ROUTING_UTILS_MODULE="$RUNNER_TEMP/prebuilt-routing/node_modules/@vercel/routing-utils/dist/index.js" \
+            node apps/site/scripts/assemble-prebuilt.mjs
+
+      - name: Decide whether to deploy
+        id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Site deploy skipped: this ref is not main."
+            exit 0
+          fi
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Site deploy skipped: VERCEL_TOKEN, VERCEL_ORG_ID, or VERCEL_PROJECT_ID is not set."
+            exit 0
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy prebuilt site
+        if: steps.deploy.outputs.ready == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/vercel-cli" vercel@69.4.0
+          export PATH="$RUNNER_TEMP/vercel-cli/node_modules/.bin:$PATH"
+          saved="$RUNNER_TEMP/prebuilt-output"
+          rm -rf "$saved"
+          cp -a apps/site/.vercel/output "$saved"
+          vercel pull --yes --environment=production
+          expected="$(PREBUILT_PROJECT_FILE="$PWD/.vercel/project.json" node apps/site/scripts/assemble-prebuilt.mjs)"
+          restore_assembled() {
+            rm -rf "$expected"
+            mkdir -p "$(dirname "$expected")"
+            cp -a "$saved" "$expected"
+          }
+          if ! vercel build --prod; then
+            echo "::notice::vercel build did not finish. Deploying the assembled prebuilt output."
+            restore_assembled
+          fi
+          if ! PREBUILT_OUTPUT_DIR="$expected" node apps/site/scripts/assemble-prebuilt.mjs; then
+            echo "::notice::Headers or trailingSlash did not survive vercel build. Restoring the assembled output."
+            restore_assembled
+            PREBUILT_OUTPUT_DIR="$expected" node apps/site/scripts/assemble-prebuilt.mjs
+          fi
+          vercel deploy --prebuilt --prod
