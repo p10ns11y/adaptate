@@ -80,6 +80,7 @@ jobs:
         id: ci
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           run_id=$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
@@ -88,7 +89,28 @@ jobs:
             exit 1
           fi
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
-          gh run view "$run_id" --json artifacts --jq '.artifacts[].name'
+
+          artifact_rows=$(gh api --paginate "repos/${GH_REPO}/actions/runs/${run_id}/artifacts" --jq '.artifacts[] | "\(.name) \(.expired)"')
+          printf '%s\n' "$artifact_rows"
+
+          required_artifacts=(
+            adaptate-wasm
+            adaptate-native-linux-x64-gnu
+            adaptate-native-linux-arm64-gnu
+            adaptate-native-darwin-x64
+            adaptate-native-darwin-arm64
+            adaptate-native-win32-x64-msvc
+          )
+          missing_artifacts=()
+          for artifact_name in "${required_artifacts[@]}"; do
+            if ! printf '%s\n' "$artifact_rows" | grep -Fxq "${artifact_name} false"; then
+              missing_artifacts+=("$artifact_name")
+            fi
+          done
+          if [ "${#missing_artifacts[@]}" -gt 0 ]; then
+            echo "CI run ${run_id} is missing acceleration artifacts that are not expired: ${missing_artifacts[*]}"
+            exit 1
+          fi
 
   publish:
     needs: [check-version, accel-binaries]
