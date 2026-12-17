@@ -147,3 +147,6 @@ dist
 packages/wasm/adaptate_accel.wasm
 packages/native/adaptate-accel.node
 packages/native-*/adaptate-accel.node
+
+# Vercel CLI link, pull, and prebuilt output
+.vercel/
