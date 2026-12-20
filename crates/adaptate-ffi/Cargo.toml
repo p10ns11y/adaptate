@@ -1,0 +1,15 @@
+[package]
+name = "adaptate-ffi"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Typed C11 ABI and header-only C++20 wrapper for adaptate-core"
+readme = "README.md"
+
+[lib]
+name = "adaptate_ffi"
+crate-type = ["staticlib", "cdylib", "rlib"]
+path = "src/lib.rs"
+
+[dependencies]
+adaptate-core = { path = "../adaptate-core" }

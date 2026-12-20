@@ -6,6 +6,7 @@ version = 4
 name = "adaptate-accel"
 version = "0.1.0"
 dependencies = [
+ "adaptate-core",
  "indexmap",
  "napi",
  "napi-build",
@@ -14,6 +15,13 @@ dependencies = [
  "sha2",
  "wasm-bindgen",
  "wgpu",
+]
+
+[[package]]
+name = "adaptate-core"
+version = "0.1.0"
+dependencies = [
+ "sha2",
 ]
 
 [[package]]

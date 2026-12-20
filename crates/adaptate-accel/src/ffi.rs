@@ -251,62 +251,7 @@ fn push_optional_string(output: &mut String, value: Option<&str>) {
     }
 }
 
-fn push_json_string(output: &mut String, text: &str) {
-    output.push('"');
-    for character in text.chars() {
-        match character {
-            '"' => output.push_str("\\\""),
-            '\\' => output.push_str("\\\\"),
-            '\u{0008}' => output.push_str("\\b"),
-            '\u{000c}' => output.push_str("\\f"),
-            '\n' => output.push_str("\\n"),
-            '\r' => output.push_str("\\r"),
-            '\t' => output.push_str("\\t"),
-            other if (other as u32) < 0x20 => {
-                output.push_str(&format!("\\u{:04x}", other as u32));
-            }
-            other => output.push(other),
-        }
-    }
-    output.push('"');
-}
-
-fn push_json_value(output: &mut String, value: &JsonValue) {
-    match value {
-        JsonValue::Null => output.push_str("null"),
-        JsonValue::Boolean(flag) => output.push_str(if *flag { "true" } else { "false" }),
-        JsonValue::Number(number) => {
-            if number.is_finite() {
-                output.push_str(&format!("{number}"));
-            } else {
-                output.push_str("null");
-            }
-        }
-        JsonValue::String(text) => push_json_string(output, text),
-        JsonValue::Array(items) => {
-            output.push('[');
-            for (index, item) in items.iter().enumerate() {
-                if index > 0 {
-                    output.push(',');
-                }
-                push_json_value(output, item);
-            }
-            output.push(']');
-        }
-        JsonValue::Object(fields) => {
-            output.push('{');
-            for (index, (key, field_value)) in fields.iter().enumerate() {
-                if index > 0 {
-                    output.push(',');
-                }
-                push_json_string(output, key);
-                output.push(':');
-                push_json_value(output, field_value);
-            }
-            output.push('}');
-        }
-    }
-}
+use adaptate_core::json_codec::{push_json_string, push_json_value};
 
 /// Largest snapshot or verify payload the C ABI will emit. Larger results return -1.
 pub const MAX_OUTPUT_BYTES: usize = 64 * 1024 * 1024;
