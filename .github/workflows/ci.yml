@@ -383,3 +383,44 @@ jobs:
         run: |
           node scripts/place-accel-binaries.mjs accel-artifacts
           node scripts/verify-packed-binaries.mjs
+
+  rust-c-cpp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # stable
+        with:
+          toolchain: stable
+          components: clippy
+
+      - name: Test and clippy adaptate-core
+        run: |
+          cargo test --manifest-path crates/adaptate-core/Cargo.toml
+          cargo clippy --manifest-path crates/adaptate-core/Cargo.toml --all-targets -- -D warnings
+
+      - name: Test and clippy adaptate-ffi
+        run: |
+          cargo test --manifest-path crates/adaptate-ffi/Cargo.toml
+          cargo clippy --manifest-path crates/adaptate-ffi/Cargo.toml --all-targets -- -D warnings
+
+      - name: Test and clippy adaptate-accel
+        run: |
+          cargo test --manifest-path crates/adaptate-accel/Cargo.toml
+          cargo clippy --manifest-path crates/adaptate-accel/Cargo.toml --all-targets -- -D warnings
+
+      - name: Build and run C11 and C++20 smoke tests
+        run: |
+          cargo build --manifest-path crates/adaptate-ffi/Cargo.toml --release
+          cc -std=c11 -Wall -Wextra -Werror -I crates/adaptate-ffi/include crates/adaptate-ffi/tests/c_smoke.c crates/adaptate-ffi/target/release/libadaptate_ffi.a -lpthread -ldl -lm -o adaptate_c_smoke
+          ./adaptate_c_smoke
+          rm -f adaptate_c_smoke
+          c++ -std=c++20 -Wall -Wextra -Werror -I crates/adaptate-ffi/include crates/adaptate-ffi/tests/cpp_smoke.cpp crates/adaptate-ffi/target/release/libadaptate_ffi.a -lpthread -ldl -lm -o adaptate_cpp_smoke
+          ./adaptate_cpp_smoke
+          rm -f adaptate_cpp_smoke
