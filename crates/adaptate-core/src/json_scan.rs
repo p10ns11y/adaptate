@@ -52,6 +52,16 @@ enum UnicodeRead {
     Char { character: char, next: usize },
 }
 
+enum ParseFrame {
+    Array {
+        items: Vec<JsonValue>,
+    },
+    Object {
+        fields: Vec<(String, JsonValue)>,
+        current_key: String,
+    },
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct StreamScanner {
     carry: Utf8Carry,
@@ -59,6 +69,7 @@ pub struct StreamScanner {
     consumed: usize,
     values: Vec<JsonValue>,
     error: Option<ScanError>,
+    max_depth: usize,
 }
 
 impl Default for StreamScanner {
@@ -69,12 +80,17 @@ impl Default for StreamScanner {
 
 impl StreamScanner {
     pub fn new() -> Self {
+        Self::with_max_depth(MAX_DEPTH)
+    }
+
+    pub fn with_max_depth(max_depth: usize) -> Self {
         Self {
             carry: Utf8Carry::new(),
             text: String::new(),
             consumed: 0,
             values: Vec::new(),
             error: None,
+            max_depth,
         }
     }
 
@@ -138,15 +154,12 @@ impl StreamScanner {
             let body_start = skip_whitespace(&self.text, self.consumed);
             if body_start >= self.text.len() {
                 self.consumed = body_start;
-                if self.values.is_empty() {
-                    if end_of_stream {
-                        self.error = Some(ScanError::TruncatedJson);
-                    }
-                    return self.snapshot();
+                if self.values.is_empty() && end_of_stream {
+                    self.error = Some(ScanError::TruncatedJson);
                 }
                 return self.snapshot();
             }
-            match parse_value(&self.text, body_start, end_of_stream, 0) {
+            match parse_value_iterative(&self.text, body_start, end_of_stream, self.max_depth) {
                 ParseStep::NeedMore => {
                     self.consumed = body_start;
                     if end_of_stream {
@@ -180,20 +193,196 @@ fn skip_whitespace(text: &str, start: usize) -> usize {
     index
 }
 
-fn parse_value(text: &str, start: usize, end_of_stream: bool, depth: usize) -> ParseStep {
+/// Iterative RFC 8259 value parser using an explicit heap stack so deeply nested
+/// documents never overflow the call stack.
+fn parse_value_iterative(
+    text: &str,
+    start: usize,
+    end_of_stream: bool,
+    max_depth: usize,
+) -> ParseStep {
     let bytes = text.as_bytes();
-    if start >= bytes.len() {
-        return ParseStep::NeedMore;
-    }
-    match bytes[start] {
-        b'n' => parse_literal(text, start, "null", JsonValue::Null),
-        b't' => parse_literal(text, start, "true", JsonValue::Boolean(true)),
-        b'f' => parse_literal(text, start, "false", JsonValue::Boolean(false)),
-        b'"' => parse_string(text, start),
-        b'[' => parse_array(text, start, end_of_stream, depth),
-        b'{' => parse_object(text, start, end_of_stream, depth),
-        b'-' | b'0'..=b'9' => parse_number(text, start, end_of_stream),
-        _ => ParseStep::Invalid,
+    let mut stack: Vec<ParseFrame> = Vec::new();
+    let mut index = start;
+    let mut expect_value = true;
+    let mut expect_key_or_end = false;
+    let mut produced: Option<JsonValue> = None;
+
+    loop {
+        if expect_value {
+            index = skip_whitespace(text, index);
+            if index >= bytes.len() {
+                return ParseStep::NeedMore;
+            }
+            match bytes[index] {
+                b'[' => {
+                    if stack.len() >= max_depth {
+                        return ParseStep::Invalid;
+                    }
+                    index = skip_whitespace(text, index + 1);
+                    if index >= bytes.len() {
+                        return ParseStep::NeedMore;
+                    }
+                    if bytes[index] == b']' {
+                        index += 1;
+                        produced = Some(JsonValue::Array(Vec::new()));
+                        expect_value = false;
+                    } else {
+                        stack.push(ParseFrame::Array { items: Vec::new() });
+                        expect_value = true;
+                    }
+                }
+                b'{' => {
+                    if stack.len() >= max_depth {
+                        return ParseStep::Invalid;
+                    }
+                    index = skip_whitespace(text, index + 1);
+                    if index >= bytes.len() {
+                        return ParseStep::NeedMore;
+                    }
+                    if bytes[index] == b'}' {
+                        index += 1;
+                        produced = Some(JsonValue::Object(Vec::new()));
+                        expect_value = false;
+                    } else {
+                        stack.push(ParseFrame::Object {
+                            fields: Vec::new(),
+                            current_key: String::new(),
+                        });
+                        expect_value = false;
+                        expect_key_or_end = true;
+                    }
+                }
+                b'n' => match parse_literal(text, index, "null", JsonValue::Null) {
+                    ParseStep::Value { value, next } => {
+                        index = next;
+                        produced = Some(value);
+                        expect_value = false;
+                    }
+                    other => return other,
+                },
+                b't' => match parse_literal(text, index, "true", JsonValue::Boolean(true)) {
+                    ParseStep::Value { value, next } => {
+                        index = next;
+                        produced = Some(value);
+                        expect_value = false;
+                    }
+                    other => return other,
+                },
+                b'f' => match parse_literal(text, index, "false", JsonValue::Boolean(false)) {
+                    ParseStep::Value { value, next } => {
+                        index = next;
+                        produced = Some(value);
+                        expect_value = false;
+                    }
+                    other => return other,
+                },
+                b'"' => match parse_string(text, index) {
+                    ParseStep::Value { value, next } => {
+                        index = next;
+                        produced = Some(value);
+                        expect_value = false;
+                    }
+                    other => return other,
+                },
+                b'-' | b'0'..=b'9' => match parse_number(text, index, end_of_stream) {
+                    ParseStep::Value { value, next } => {
+                        index = next;
+                        produced = Some(value);
+                        expect_value = false;
+                    }
+                    other => return other,
+                },
+                _ => return ParseStep::Invalid,
+            }
+            continue;
+        }
+
+        if expect_key_or_end {
+            index = skip_whitespace(text, index);
+            if index >= bytes.len() {
+                return ParseStep::NeedMore;
+            }
+            let key = match parse_string(text, index) {
+                ParseStep::Value {
+                    value: JsonValue::String(key),
+                    next,
+                } => {
+                    index = next;
+                    key
+                }
+                ParseStep::Value { .. } => return ParseStep::Invalid,
+                ParseStep::NeedMore => return ParseStep::NeedMore,
+                ParseStep::Invalid => return ParseStep::Invalid,
+            };
+            index = skip_whitespace(text, index);
+            if index >= bytes.len() {
+                return ParseStep::NeedMore;
+            }
+            if bytes[index] != b':' {
+                return ParseStep::Invalid;
+            }
+            index += 1;
+            if let Some(ParseFrame::Object { current_key, .. }) = stack.last_mut() {
+                *current_key = key;
+            } else {
+                return ParseStep::Invalid;
+            }
+            expect_key_or_end = false;
+            expect_value = true;
+            continue;
+        }
+
+        let Some(value) = produced.take() else {
+            return ParseStep::Invalid;
+        };
+        let Some(mut frame) = stack.pop() else {
+            return ParseStep::Value { value, next: index };
+        };
+        match &mut frame {
+            ParseFrame::Array { items } => {
+                items.push(value);
+                index = skip_whitespace(text, index);
+                if index >= bytes.len() {
+                    return ParseStep::NeedMore;
+                }
+                if bytes[index] == b',' {
+                    index += 1;
+                    stack.push(frame);
+                    expect_value = true;
+                } else if bytes[index] == b']' {
+                    index += 1;
+                    if let ParseFrame::Array { items } = frame {
+                        produced = Some(JsonValue::Array(items));
+                    }
+                } else {
+                    return ParseStep::Invalid;
+                }
+            }
+            ParseFrame::Object {
+                fields,
+                current_key,
+            } => {
+                let key = std::mem::take(current_key);
+                upsert(fields, key, value);
+                index = skip_whitespace(text, index);
+                if index >= bytes.len() {
+                    return ParseStep::NeedMore;
+                }
+                if bytes[index] == b',' {
+                    index += 1;
+                    stack.push(frame);
+                    expect_key_or_end = true;
+                } else if bytes[index] == b'}' {
+                    index += 1;
+                    if let ParseFrame::Object { fields, .. } = frame {
+                        produced = Some(JsonValue::Object(fields));
+                    }
+                } else {
+                    return ParseStep::Invalid;
+                }
+            }
+        }
     }
 }
 
@@ -453,116 +642,6 @@ fn hex_value(byte: u8) -> Option<u32> {
     }
 }
 
-fn parse_array(text: &str, start: usize, end_of_stream: bool, depth: usize) -> ParseStep {
-    if depth >= MAX_DEPTH {
-        return ParseStep::Invalid;
-    }
-    let bytes = text.as_bytes();
-    let mut index = start + 1;
-    let mut items = Vec::new();
-    loop {
-        index = skip_whitespace(text, index);
-        if index >= bytes.len() {
-            return ParseStep::NeedMore;
-        }
-        if bytes[index] == b']' {
-            if !items.is_empty() {
-                return ParseStep::Invalid;
-            }
-            return ParseStep::Value {
-                value: JsonValue::Array(items),
-                next: index + 1,
-            };
-        }
-        match parse_value(text, index, end_of_stream, depth + 1) {
-            ParseStep::Value { value, next } => {
-                items.push(value);
-                index = skip_whitespace(text, next);
-                if index >= bytes.len() {
-                    return ParseStep::NeedMore;
-                }
-                if bytes[index] == b',' {
-                    index += 1;
-                    continue;
-                }
-                if bytes[index] == b']' {
-                    return ParseStep::Value {
-                        value: JsonValue::Array(items),
-                        next: index + 1,
-                    };
-                }
-                return ParseStep::Invalid;
-            }
-            other => return other,
-        }
-    }
-}
-
-fn parse_object(text: &str, start: usize, end_of_stream: bool, depth: usize) -> ParseStep {
-    if depth >= MAX_DEPTH {
-        return ParseStep::Invalid;
-    }
-    let bytes = text.as_bytes();
-    let mut index = start + 1;
-    let mut fields = Vec::new();
-    loop {
-        index = skip_whitespace(text, index);
-        if index >= bytes.len() {
-            return ParseStep::NeedMore;
-        }
-        if bytes[index] == b'}' {
-            if !fields.is_empty() {
-                return ParseStep::Invalid;
-            }
-            return ParseStep::Value {
-                value: JsonValue::Object(fields),
-                next: index + 1,
-            };
-        }
-        let key = match parse_string(text, index) {
-            ParseStep::Value {
-                value: JsonValue::String(key),
-                next,
-            } => {
-                index = next;
-                key
-            }
-            ParseStep::Value { .. } => return ParseStep::Invalid,
-            ParseStep::NeedMore => return ParseStep::NeedMore,
-            ParseStep::Invalid => return ParseStep::Invalid,
-        };
-        index = skip_whitespace(text, index);
-        if index >= bytes.len() {
-            return ParseStep::NeedMore;
-        }
-        if bytes[index] != b':' {
-            return ParseStep::Invalid;
-        }
-        index = skip_whitespace(text, index + 1);
-        match parse_value(text, index, end_of_stream, depth + 1) {
-            ParseStep::Value { value, next } => {
-                upsert(&mut fields, key, value);
-                index = skip_whitespace(text, next);
-                if index >= bytes.len() {
-                    return ParseStep::NeedMore;
-                }
-                if bytes[index] == b',' {
-                    index += 1;
-                    continue;
-                }
-                if bytes[index] == b'}' {
-                    return ParseStep::Value {
-                        value: JsonValue::Object(fields),
-                        next: index + 1,
-                    };
-                }
-                return ParseStep::Invalid;
-            }
-            other => return other,
-        }
-    }
-}
-
 fn upsert(fields: &mut Vec<(String, JsonValue)>, key: String, value: JsonValue) {
     if let Some(existing) = fields.iter_mut().find(|(field_key, _)| field_key == &key) {
         existing.1 = value;
@@ -750,5 +829,22 @@ mod tests {
         let mut scanner = StreamScanner::new();
         assert_eq!(scanner.push(&[0xE2, 0x82]).status, ScanStatus::Pending);
         assert_eq!(scanner.finish().reason, Some(ScanError::TruncatedUtf8));
+    }
+
+    #[test]
+    fn deep_nesting_parses_without_stack_overflow() {
+        let depth = 2000;
+        let mut doc = String::with_capacity(depth * 2 + 1);
+        for _ in 0..depth {
+            doc.push('[');
+        }
+        doc.push('1');
+        for _ in 0..depth {
+            doc.push(']');
+        }
+        let mut scanner = StreamScanner::with_max_depth(4096);
+        let snapshot = scanner.push_text(&doc);
+        assert_eq!(snapshot.status, ScanStatus::Ready);
+        assert_eq!(snapshot.values.len(), 1);
     }
 }

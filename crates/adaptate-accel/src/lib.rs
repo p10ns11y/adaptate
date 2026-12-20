@@ -4,27 +4,20 @@
 
 mod ffi;
 mod gpu;
-mod json_scan;
 mod native;
-mod sha256;
-mod simd;
-mod utf8;
 mod verify;
 mod wasm_api;
 
-pub use json_scan::{JsonValue, ScanError, ScanSnapshot, ScanStatus, StreamScanner, MAX_DEPTH};
-pub use sha256::{sha256_bytes, sha256_hex, sha256_padded_blocks};
-pub use utf8::{Utf8Carry, Utf8DecodeError};
-pub use verify::{
-    verify_batch, verify_in_memory, BatchItem, PayloadObservation, VerifyFailure, VerifyManifest,
-    VerifySuccess,
+pub use adaptate_core::{
+    admit, admit_owned, ascii_run_length, ascii_run_length_scalar, constant_time_eq, decode_hex_32,
+    encode_hex_32, encode_json_value, json_codec, json_scan, partial_stream, sha256, sha256_bytes,
+    sha256_hex, sha256_padded_blocks, simd, utf8, verify_batch_cpu, verify_in_memory,
+    verify_in_memory_bytes, verify_with_digest, Admitted, AdmittedBytes, BatchItem, JsonValue,
+    PartialFeed, PartialStep, PathSegment, PayloadObservation, ScanError, ScanSnapshot, ScanStatus,
+    Sink, StreamScanner, Utf8Carry, Utf8DecodeError, VerifyFailure, VerifyManifest, VerifySuccess,
+    DEFAULT_PARTIAL_MAX_DEPTH, GPU_THRESHOLD_BYTES, MAX_DEPTH, SMALL_THRESHOLD_BYTES,
 };
-
-/// Inputs smaller than this stay on the pure interpreter path in `@adaptate/accel`.
-pub const SMALL_THRESHOLD_BYTES: usize = 32 * 1024;
-
-/// Parallel GPU hashing is considered only at or above this size.
-pub const GPU_THRESHOLD_BYTES: usize = 4 * 1024 * 1024;
+pub use verify::verify_batch;
 
 /// Compile-time view of optional acceleration features.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

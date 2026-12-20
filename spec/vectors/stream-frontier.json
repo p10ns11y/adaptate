@@ -1,0 +1,272 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "cutoff_string_in_array",
+      "chunks": ["{\"comments\":[\"c1\",\"c", "2\"]}"],
+      "steps": [
+        {
+          "value": { "comments": ["c1", "c"] },
+          "complete": false,
+          "openPath": ["comments", 1],
+          "tailOpen": true,
+          "settled": [["comments", 0]],
+          "unsettled": [["comments", 1], ["comments"], [], ["missing"]]
+        },
+        {
+          "value": { "comments": ["c1", "c2"] },
+          "complete": true,
+          "openPath": [],
+          "tailOpen": false,
+          "settled": [["comments", 0], ["comments", 1], ["comments"], []],
+          "unsettled": [["missing"], ["comments", 2]]
+        }
+      ]
+    },
+    {
+      "name": "open_numbers_in_object",
+      "chunks": ["{\"n\":12", "3,\"m\":4", "5}"],
+      "steps": [
+        {
+          "value": { "n": 12 },
+          "complete": false,
+          "openPath": ["n"],
+          "tailOpen": true,
+          "settled": [],
+          "unsettled": [["n"], []]
+        },
+        {
+          "value": { "n": 123, "m": 4 },
+          "complete": false,
+          "openPath": ["m"],
+          "tailOpen": true,
+          "settled": [["n"]],
+          "unsettled": [["m"], []]
+        },
+        {
+          "value": { "n": 123, "m": 45 },
+          "complete": true,
+          "openPath": [],
+          "tailOpen": false,
+          "settled": [["n"], ["m"], []],
+          "unsettled": []
+        }
+      ]
+    },
+    {
+      "name": "root_number_split_across_chunks",
+      "chunks": ["4", "2"],
+      "finish": true,
+      "steps": [
+        {
+          "value": 4,
+          "complete": false,
+          "openPath": [],
+          "tailOpen": true,
+          "settled": [],
+          "unsettled": [[]]
+        },
+        {
+          "value": 42,
+          "complete": false,
+          "openPath": [],
+          "tailOpen": true,
+          "settled": [],
+          "unsettled": [[]]
+        },
+        {
+          "value": 42,
+          "complete": true,
+          "openPath": [],
+          "tailOpen": false,
+          "settled": [[]],
+          "unsettled": []
+        }
+      ]
+    },
+    {
+      "name": "nested_objects_and_arrays",
+      "chunks": ["{\"a\":{\"b\":[1,{\"c\":true", ",\"d\":\"x", "\"},[", "]]}}"],
+      "steps": [
+        {
+          "value": { "a": { "b": [1, { "c": true }] } },
+          "complete": false,
+          "openPath": ["a", "b", 1, "c"],
+          "tailOpen": true,
+          "settled": [["a", "b", 0]],
+          "unsettled": [["a", "b", 1, "c"], ["a", "b", 1], ["a"]]
+        },
+        {
+          "value": { "a": { "b": [1, { "c": true, "d": "x" }] } },
+          "complete": false,
+          "openPath": ["a", "b", 1, "d"],
+          "tailOpen": true,
+          "settled": [["a", "b", 0], ["a", "b", 1, "c"]],
+          "unsettled": [["a", "b", 1, "d"], ["a", "b", 1]]
+        },
+        {
+          "value": { "a": { "b": [1, { "c": true, "d": "x" }, []] } },
+          "complete": false,
+          "openPath": ["a", "b", 2],
+          "tailOpen": false,
+          "settled": [["a", "b", 0], ["a", "b", 1, "c"], ["a", "b", 1, "d"]],
+          "unsettled": [["a", "b", 2], []]
+        },
+        {
+          "value": { "a": { "b": [1, { "c": true, "d": "x" }, []] } },
+          "complete": true,
+          "openPath": [],
+          "tailOpen": false,
+          "settled": [["a", "b", 0], ["a", "b", 1, "d"], ["a", "b", 2], []],
+          "unsettled": []
+        }
+      ]
+    },
+    {
+      "name": "partial_object_key",
+      "chunks": ["{\"a\":1,\"ke"],
+      "steps": [
+        {
+          "value": { "a": 1 },
+          "complete": false,
+          "openPath": [],
+          "tailOpen": false,
+          "settled": [["a"]],
+          "unsettled": [[]]
+        }
+      ]
+    },
+    {
+      "name": "keywords_commit_on_delimiter",
+      "chunks": ["{\"a\":nul", "l", ",\"b\":false}"],
+      "steps": [
+        {
+          "value": {},
+          "complete": false,
+          "openPath": [],
+          "tailOpen": false,
+          "settled": [],
+          "unsettled": [["a"], []]
+        },
+        {
+          "value": { "a": null },
+          "complete": false,
+          "openPath": ["a"],
+          "tailOpen": true,
+          "settled": [],
+          "unsettled": [["a"], []]
+        },
+        {
+          "value": { "a": null, "b": false },
+          "complete": true,
+          "openPath": [],
+          "tailOpen": false,
+          "settled": [["a"], ["b"], []],
+          "unsettled": []
+        }
+      ]
+    },
+    {
+      "name": "duplicate_key_replaces_earlier_settled_value",
+      "chunks": ["{\"a\":1,", "\"a\":2}"],
+      "steps": [
+        {
+          "value": { "a": 1 },
+          "complete": false,
+          "openPath": [],
+          "tailOpen": false,
+          "settled": [["a"]],
+          "unsettled": [[]]
+        },
+        {
+          "value": { "a": 2 },
+          "complete": true,
+          "openPath": [],
+          "tailOpen": false,
+          "settled": [["a"], []],
+          "unsettled": []
+        }
+      ]
+    },
+    {
+      "name": "split_utf16_surrogate_pair",
+      "chunks": ["{\"emoji\":\"\\uD83D", "\\uDE00\"}"],
+      "steps": [
+        {
+          "value": { "emoji": "" },
+          "complete": false,
+          "openPath": ["emoji"],
+          "tailOpen": true,
+          "settled": [],
+          "unsettled": [["emoji"], []]
+        },
+        {
+          "value": { "emoji": "😀" },
+          "complete": true,
+          "openPath": [],
+          "tailOpen": false,
+          "settled": [["emoji"], []],
+          "unsettled": []
+        }
+      ]
+    }
+  ],
+  "neverSettle": [
+    {
+      "name": "raw_control_char_in_string",
+      "chunks": ["{\"a\":\"hel\nlo\"}"],
+      "openPath": ["a"],
+      "tailOpen": true,
+      "unsettled": [["a"]]
+    },
+    {
+      "name": "bad_escape_in_string",
+      "chunks": ["{\"a\":\"hel\\qlo\"}"],
+      "openPath": ["a"],
+      "tailOpen": true,
+      "unsettled": [["a"]]
+    },
+    {
+      "name": "bad_unicode_hex",
+      "chunks": ["{\"a\":\"he\\u12zz\"}"],
+      "openPath": ["a"],
+      "tailOpen": true,
+      "unsettled": [["a"]]
+    },
+    {
+      "name": "number_dot_glued_to_letter",
+      "chunks": ["{\"a\":1.", "x}"],
+      "openPath": ["a"],
+      "tailOpen": true,
+      "unsettled": [["a"]]
+    },
+    {
+      "name": "number_glued_to_minus",
+      "chunks": ["{\"a\":12-3}"],
+      "openPath": ["a"],
+      "tailOpen": true,
+      "unsettled": [["a"]]
+    },
+    {
+      "name": "keyword_glued_to_letter",
+      "chunks": ["{\"a\":truex}"],
+      "openPath": ["a"],
+      "tailOpen": true,
+      "unsettled": [["a"]]
+    },
+    {
+      "name": "keyword_glued_to_digit_in_array",
+      "chunks": ["[true1]"],
+      "openPath": [0],
+      "tailOpen": true,
+      "unsettled": [[0]]
+    },
+    {
+      "name": "root_null_glued_to_letter",
+      "chunks": ["nullx"],
+      "openPath": [],
+      "tailOpen": true,
+      "unsettled": [[]]
+    }
+  ]
+}
