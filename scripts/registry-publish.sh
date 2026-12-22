@@ -237,11 +237,13 @@ run_registry_publish() {
         usage
         exit 1
       fi
+      "$repository_root/scripts/check-package-readmes.sh"
       for package_directory in "${publish_directories[@]}"; do
         publish_directory "$package_directory" publish "$dist_tag"
       done
       ;;
     dry-run)
+      "$repository_root/scripts/check-package-readmes.sh"
       for package_directory in "${publish_directories[@]}"; do
         publish_directory "$package_directory" dry-run latest
       done
