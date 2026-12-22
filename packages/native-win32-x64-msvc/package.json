@@ -19,7 +19,7 @@
   "main": "./adaptate-accel.node",
   "os": ["win32"],
   "cpu": ["x64"],
-  "files": ["adaptate-accel.node"],
+  "files": ["adaptate-accel.node", "README.md"],
   "publishConfig": {
     "access": "public"
   },
