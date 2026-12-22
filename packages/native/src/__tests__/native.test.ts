@@ -206,7 +206,7 @@ describe("platform package resolution", () => {
       expect(manifest.os).toEqual([entry.os]);
       expect(manifest.cpu).toEqual([entry.cpu]);
       expect(manifest.libc).toEqual(entry.libc === undefined ? undefined : [entry.libc]);
-      expect(manifest.files).toEqual(["adaptate-accel.node"]);
+      expect(manifest.files).toEqual(["adaptate-accel.node", "README.md"]);
       expect(manifest.main).toBe("./adaptate-accel.node");
     }
     const wasmEntry = catalog.packages.find((entry) => entry.binary === "adaptate_accel.wasm");

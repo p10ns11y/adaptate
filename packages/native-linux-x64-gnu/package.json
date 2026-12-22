@@ -20,7 +20,7 @@
   "os": ["linux"],
   "cpu": ["x64"],
   "libc": ["glibc"],
-  "files": ["adaptate-accel.node"],
+  "files": ["adaptate-accel.node", "README.md"],
   "publishConfig": {
     "access": "public"
   },

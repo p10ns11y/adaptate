@@ -23,7 +23,8 @@
   "files": [
     "build",
     "package.json",
-    "adaptate_accel.wasm"
+    "adaptate_accel.wasm",
+    "README.md"
   ],
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json",
