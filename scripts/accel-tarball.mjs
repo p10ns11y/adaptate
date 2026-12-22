@@ -69,7 +69,7 @@ export function packWorkspacePackage(packageName, destinationDirectory) {
   return join(destinationDirectory, filename);
 }
 
-export function installTarballs(projectDirectory, packages) {
+export function installTarballs(projectDirectory, packages, installOptions = {}) {
   const dependencies = {};
   for (const entry of packages) {
     const specifier = entry.tarball.split("\\").join("/");
@@ -79,7 +79,11 @@ export function installTarballs(projectDirectory, packages) {
     join(projectDirectory, "package.json"),
     `${JSON.stringify({ name: "adaptate-proof-consumer", private: true, type: "module", dependencies }, null, 2)}\n`,
   );
-  const installed = runNpm(["install", "--ignore-scripts", "--no-audit", "--no-fund"], projectDirectory);
+  const npmInstallArgs = ["install", "--ignore-scripts", "--no-audit", "--no-fund"];
+  if (installOptions.omitOptional === true) {
+    npmInstallArgs.push("--omit=optional");
+  }
+  const installed = runNpm(npmInstallArgs, projectDirectory);
   if (installed.status !== 0) {
     throw new Error(
       `npm install failed: ${installed.error?.message ?? `status ${installed.status}`}\n${installed.stdout ?? ""}\n${installed.stderr ?? ""}`,

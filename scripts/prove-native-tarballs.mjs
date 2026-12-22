@@ -31,6 +31,7 @@ async function assertInstall(expectNative, extraNames) {
   installTarballs(
     projectDirectory,
     names.map((name) => ({ name, tarball: tarballs[name] })),
+    expectNative ? {} : { omitOptional: true },
   );
   const native = await import(pathToFileURL(join(projectDirectory, "node_modules/@adaptate/native/build/index.es.js")).href);
   const accel = await import(pathToFileURL(join(projectDirectory, "node_modules/@adaptate/accel/build/index.es.js")).href);
